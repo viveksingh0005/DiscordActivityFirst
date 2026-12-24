@@ -6,13 +6,17 @@
 //   waiting -> countdown -> memorize -> answer -> countdown ... -> final -> waiting
 // "paused" replaces the countdown when fewer than two players are left.
 
-const GRID_SIZE = 16;
 const MIN_PLAYERS = 2;
 const MAX_PLAYERS = 8;
 const TOTAL_ROUNDS = 10;
-const CORRECT_POINTS = 6;
 const PENALTY_POINTS = -1;
 const MAX_NUMBER = 50;
+
+// The last two rounds are bigger and worth more
+const NORMAL = { gridSize: 9, points: 6 };
+const BONUS = { gridSize: 16, points: 8 };
+const BONUS_FROM_ROUND = 9;
+const rulesFor = (round) => (round >= BONUS_FROM_ROUND ? BONUS : NORMAL);
 
 const TIMES = {
   countdown: 3000,
@@ -35,8 +39,8 @@ const shuffle = (list) => {
   return result;
 };
 
-const pickNumbers = () =>
-  shuffle(Array.from({ length: MAX_NUMBER }, (_, i) => i + 1)).slice(0, GRID_SIZE);
+const pickNumbers = (count) =>
+  shuffle(Array.from({ length: MAX_NUMBER }, (_, i) => i + 1)).slice(0, count);
 
 export const createMultiplayer = ({ send, savePoints, saveSession, times = {} }) => {
   const T = { ...TIMES, ...times };
@@ -122,6 +126,8 @@ export const createMultiplayer = ({ send, savePoints, saveSession, times = {} })
       phase: room.phase,
       round: room.round,
       totalRounds: TOTAL_ROUNDS,
+      ...rulesFor(room.round),
+      rules: { normal: NORMAL, bonus: BONUS, bonusFromRound: BONUS_FROM_ROUND },
       minPlayers: MIN_PLAYERS,
       maxPlayers: MAX_PLAYERS,
       msTotal: room.duration,
@@ -235,8 +241,8 @@ export const createMultiplayer = ({ send, savePoints, saveSession, times = {} })
   };
 
   const startRound = (room) => {
-    const numbers = pickNumbers();
-    room.target = numbers[Math.floor(Math.random() * GRID_SIZE)];
+    const numbers = pickNumbers(rulesFor(room.round).gridSize);
+    room.target = numbers[Math.floor(Math.random() * numbers.length)];
     room.roundStartedAt = Date.now();
 
     // Same numbers for everyone but in different places, so calling out a
@@ -270,11 +276,16 @@ export const createMultiplayer = ({ send, savePoints, saveSession, times = {} })
 
       if (player.pick === correctIndex) {
         player.correct += 1;
-        award(player, CORRECT_POINTS, "correct");
+        award(player, rulesFor(room.round).points, "correct");
       } else {
         award(player, PENALTY_POINTS, player.pick === null ? "none" : "wrong");
       }
-      player.reveal = { target: room.target, correctIndex, pick: player.pick };
+      player.reveal = {
+        target: room.target,
+        correctIndex,
+        pick: player.pick,
+        gridSize: player.board.length,
+      };
 
       if (!isOnline(room, player.id)) player.active = false;
     }
@@ -461,7 +472,7 @@ export const createMultiplayer = ({ send, savePoints, saveSession, times = {} })
       player.locked ||
       !Number.isInteger(index) ||
       index < 0 ||
-      index >= GRID_SIZE
+      index >= player.board.length
     ) {
       return { error: "Answer not accepted" };
     }

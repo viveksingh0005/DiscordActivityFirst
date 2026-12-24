@@ -21,7 +21,7 @@ const drawScoreCard = ({ points, rank, name }) => {
   ctx.fillText(`${points} pts`, 40, 160, 520);
 
   ctx.font = "32px sans-serif";
-  ctx.fillText(`Rank #${rank}`, 40, 210, 520);
+  ctx.fillText(points > 0 ? `Rank #${rank}` : "Not ranked yet", 40, 210, 520);
 
   ctx.font = "20px sans-serif";
   ctx.fillStyle = "#e9d5ff";

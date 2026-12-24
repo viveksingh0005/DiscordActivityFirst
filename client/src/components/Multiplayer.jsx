@@ -121,7 +121,7 @@ const Multiplayer = () => {
     );
   }
 
-  const { phase, round, totalRounds, players, queue, me } = state;
+  const { phase, round, totalRounds, rules, players, queue, me } = state;
 
   // =========================
   // FINAL SCORE
@@ -221,9 +221,9 @@ const Multiplayer = () => {
 
         <ul className="grid grid-cols-3 gap-2 text-center text-xs text-haze">
           {[
-            ["15s", "Memorize 16 numbers"],
-            ["10s", "Find one of them"],
-            ["+6 / −1", "Right / wrong, no answer or quitting"],
+            [`+${rules.normal.points}`, `Rounds 1–${rules.bonusFromRound - 1}: find 1 of ${rules.normal.gridSize} numbers`],
+            [`+${rules.bonus.points}`, `Rounds ${rules.bonusFromRound}–${totalRounds}: find 1 of ${rules.bonus.gridSize} numbers`],
+            ["−1", "Wrong, no answer or quitting mid-round"],
           ].map(([big, small]) => (
             <li key={big} className="rounded-xl bg-raised p-2">
               <b className="block font-mono text-sm text-paper">{big}</b>
@@ -251,11 +251,14 @@ const Round = ({ state, left, ask, goHome }) => {
   const [pickError, setPickError] = useState("");
   const [quitOpen, setQuitOpen] = useState(false);
 
-  const { phase, round, totalRounds, players, me, board, target, reveal } = state;
+  const { phase, round, totalRounds, points, players, me, board, target, reveal } = state;
   const seconds = Math.ceil(left / 1000);
   const mine = players.find((p) => p.id === me.id);
 
   const inRound = phase === "memorize" || phase === "answer";
+  // Between rounds the board still shows the result of the last one
+  const gridSize = (!inRound && reveal?.gridSize) || state.gridSize;
+  const columns = Math.sqrt(gridSize);
   const local =
     selection.round === round ? selection : { index: me.pick, locked: me.locked };
   const locked = me.locked || local.locked;
@@ -289,7 +292,7 @@ const Round = ({ state, left, ask, goHome }) => {
   }[phase];
 
   const tile = (index) => {
-    const even = (Math.floor(index / 4) + (index % 4)) % 2 === 0;
+    const even = (Math.floor(index / columns) + (index % columns)) % 2 === 0;
     let look = even ? "bg-[#4f46b8] text-white" : "bg-[#2d2456] text-paper";
     let content = "";
 
@@ -318,7 +321,7 @@ const Round = ({ state, left, ask, goHome }) => {
         aria-pressed={phase === "answer" ? local.index === index : undefined}
         aria-label={content === "" ? "Hidden" : undefined}
         onClick={() => choose(index, false)}
-        className={`flex aspect-square items-center justify-center rounded-[18%] font-display text-[9cqi] font-bold transition-transform duration-150 enabled:hover:scale-[1.04] enabled:active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${look}`}
+        className={`flex aspect-square items-center justify-center rounded-[18%] font-display text-[calc(36cqi/var(--columns))] font-bold transition-transform duration-150 enabled:hover:scale-[1.04] enabled:active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${look}`}
       >
         {content}
       </button>
@@ -328,16 +331,17 @@ const Round = ({ state, left, ask, goHome }) => {
   return (
     <div className="screen dotted flex items-center justify-center">
       <div className="play">
-        <header className="play-head flex w-full max-w-md items-center justify-between gap-2">
+        <header className="play-head flex w-full max-w-md items-center justify-between gap-2 tiny:gap-1">
           <button
             onClick={requestQuit}
             aria-label="Quit game"
-            className="-ml-2 flex h-11 w-11 items-center justify-center rounded-lg text-xl text-haze transition hover:text-paper tiny:h-7"
+            className="-ml-2 flex h-11 w-11 items-center justify-center rounded-lg text-xl text-haze transition hover:text-paper tiny:h-7 tiny:w-7"
           >
             ←
           </button>
           <h1 className="font-mono text-sm whitespace-nowrap text-haze tiny:text-xs">
             Round {round}/{totalRounds}
+            <span className="tiny:hidden"> · +{points} pts</span>
           </h1>
           <span className="rounded-full border border-line bg-raised px-3 py-1 text-sm font-semibold whitespace-nowrap text-paper tabular-nums tiny:px-1.5 tiny:py-0 tiny:text-xs">
             {total(mine?.score ?? 0)} pts
@@ -370,7 +374,12 @@ const Round = ({ state, left, ask, goHome }) => {
         </div>
 
         <div className="play-board w-(--pattern-size)" style={{ containerType: "inline-size" }}>
-          <div className="grid grid-cols-4 gap-[2cqi]">{LETTERS.map((_, i) => tile(i))}</div>
+          <div
+            className="grid grid-cols-[repeat(var(--columns),minmax(0,1fr))] gap-[2cqi]"
+            style={{ "--columns": columns }}
+          >
+            {Array.from({ length: gridSize }, (_, i) => tile(i))}
+          </div>
         </div>
 
         <div className="play-actions flex w-full max-w-md flex-col items-center gap-3 sm:max-w-none short:max-w-md short:gap-1">

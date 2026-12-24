@@ -26,7 +26,8 @@ const Faces = ({ people, size }) => (
   </div>
 );
 
-// Home page: who in this channel is playing right now
+// Home page: who in this channel is playing right now. While a multiplayer game is
+// on, its join button takes the place of the Multiplayer button.
 const LiveNow = () => {
   const navigate = useNavigate();
   const { state } = useRoom();
@@ -36,6 +37,7 @@ const LiveNow = () => {
 
   const { phase, round, totalRounds, multiplayer, solo, minPlayers, maxPlayers } = state;
   const live = multiplayer.length > 0;
+  if (!live && solo.length === 0) return null;
 
   const playing = !["waiting", "final"].includes(phase);
   const full = multiplayer.length >= maxPlayers;
@@ -57,7 +59,7 @@ const LiveNow = () => {
 
   return (
     <div className="home-live mb-4 flex w-full flex-col gap-3 short:mb-3 short:gap-2 tiny:hidden">
-      {live ? (
+      {live && (
         <section
           aria-label="Live multiplayer"
           className="rounded-2xl border-[1.5px] border-hot bg-gradient-to-br from-[#3a1a4d] to-panel to-65% p-4 short:grid short:grid-cols-[minmax(0,1fr)_auto] short:items-center short:gap-x-3 short:p-3"
@@ -107,19 +109,6 @@ const LiveNow = () => {
             {action}
           </button>
         </section>
-      ) : (
-        <button
-          onClick={() => navigate("/multiplayer")}
-          className="flex min-h-11 w-full items-center justify-between gap-3 rounded-2xl border-[1.5px] border-hot bg-gradient-to-br from-[#3a1a4d] to-panel to-65% px-4 py-3 text-left transition hover:brightness-110 active:scale-[0.98] short:py-1.5"
-        >
-          <span>
-            <span className="block text-sm font-semibold text-paper">Start a multiplayer game</span>
-            <span className="block text-xs text-haze">
-              Starts when {minPlayers} players join
-            </span>
-          </span>
-          <span className="text-xl text-paper" aria-hidden="true">→</span>
-        </button>
       )}
 
       {solo.length > 0 && (

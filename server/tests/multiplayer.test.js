@@ -15,7 +15,7 @@ const score = (id) => room().players.get(id).score;
 const answer = (id, right = true, lock = true) => {
   const { board } = room().players.get(id);
   const correct = board.indexOf(room().target);
-  const index = right ? correct : (correct + 1) % 16;
+  const index = right ? correct : (correct + 1) % board.length;
   return game.pick({ roomId, id, round: room().round, index, lock });
 };
 const toMemorize = () => at(3000);
@@ -41,7 +41,7 @@ test("starts by itself when the second player joins", () => {
   assert.equal(views.a.phase, "countdown");
   toMemorize();
   assert.equal(views.a.phase, "memorize");
-  assert.equal(new Set(views.a.board).size, 16);
+  assert.equal(new Set(views.a.board).size, 9);
   assert.deepEqual([...views.a.board].sort(), [...views.b.board].sort());
   assert.equal(views.a.target, undefined);
 });
@@ -63,9 +63,30 @@ test("gives 6 for right and takes 1 for wrong or no answer", () => {
   assert.equal(views.c.players.find((p) => p.id === "c").last.kind, "none");
 });
 
+test("rounds 9 and 10 use 16 numbers and give 8", () => {
+  start("a", "b");
+  for (let round = 1; round <= 10; round += 1) {
+    const [size, gain] = round >= 9 ? [16, 8] : [9, 6];
+    assert.equal(views.a.gridSize, size);
+    assert.equal(views.a.points, gain);
+    // The countdown still shows the board of the round before it
+    if (round === 9) assert.equal(views.a.reveal.gridSize, 9);
+    toMemorize();
+    assert.equal(views.a.board.length, size);
+    toAnswer();
+    const before = score("a");
+    const last = size - 1;
+    assert.ok(game.pick({ roomId, id: "a", round, index: last }).ok);
+    assert.ok(game.pick({ roomId, id: "a", round, index: size }).error);
+    answer("a"); answer("b", false); endRound();
+    assert.equal(score("a") - before, gain);
+    assert.equal(points.b, -round);
+  }
+});
+
 test("ignores bad answers", () => {
   start("a", "b"); toMemorize(); toAnswer();
-  for (const index of [undefined, null, -1, 16, 1.5, "3", {}]) {
+  for (const index of [undefined, null, -1, 9, 1.5, "3", {}]) {
     assert.ok(game.pick({ roomId, id: "a", round: 1, index }).error);
   }
   assert.ok(game.pick({ roomId, id: "a", round: 2, index: 1 }).error);
@@ -97,7 +118,7 @@ test("someone joining during a round plays from the next one", () => {
   assert.equal(views.c.me.status, "playing");
   assert.equal(points.c, undefined);
   toMemorize();
-  assert.equal(views.c.board.length, 16);
+  assert.equal(views.c.board.length, 9);
 });
 
 test("someone who quit keeps their score when they rejoin", () => {
@@ -110,7 +131,7 @@ test("ten rounds, then continue starts a new session at 0", () => {
   start("a", "b", "c");
   for (let i = 0; i < 10; i += 1) { toMemorize(); toAnswer(); answer("a"); endRound(); }
   assert.equal(views.a.phase, "final");
-  assert.equal(score("a"), 60);
+  assert.equal(score("a"), 8 * 6 + 2 * 8);
   assert.deepEqual(sessions, [[
     { id: "a", won: true }, { id: "b", won: false }, { id: "c", won: false },
   ]]);
