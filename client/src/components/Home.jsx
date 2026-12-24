@@ -9,6 +9,9 @@ const Home = () => {
     const navigate = useNavigate();
     const { state } = useRoom();
 
+    // The live card has its own join button. It is hidden in picture-in-picture.
+    const hasLiveCard = state?.multiplayer.length > 0;
+
     // Reopened the app in the middle of a multiplayer game: go straight back
     const stillPlaying = state?.me.status === "playing";
     useEffect(() => {
@@ -102,7 +105,7 @@ const Home = () => {
                     <div className="grid w-full grid-cols-2 gap-3 tiny:grid-cols-1">
                         <button
                             onClick={() => navigate("/game")}
-                            className="w-full rounded-lg font-semibold text-white transition-transform motion-safe:active:translate-x-[3px] motion-safe:active:translate-y-[3px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
+                            className={`w-full rounded-lg font-semibold text-white ${hasLiveCard ? "col-span-2 tiny:col-span-1" : ""} transition-transform motion-safe:active:translate-x-[3px] motion-safe:active:translate-y-[3px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2`}
                             style={{
                                 backgroundColor: "#FF3E88",
                                 padding: "clamp(0.75rem, 3.5vw, 1rem)",
@@ -113,7 +116,7 @@ const Home = () => {
                             Single Player
                         </button>
                         <button  onClick={() => navigate("/multiplayer")}
-                            className="w-full rounded-lg font-semibold transition-transform motion-safe:active:translate-x-[3px] motion-safe:active:translate-y-[3px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
+                            className={`${hasLiveCard ? "hidden tiny:block" : ""} w-full rounded-lg font-semibold transition-transform motion-safe:active:translate-x-[3px] motion-safe:active:translate-y-[3px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2`}
                             style={{
                                 backgroundColor: "#241D45",
                                 color: "#F4F2FF",

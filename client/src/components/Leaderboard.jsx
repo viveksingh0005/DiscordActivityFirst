@@ -53,12 +53,10 @@ const Leaderboard = () => {
     );
   }
 
-  const medalFor = (rank) => {
-    if (rank === 1) return "🥇";
-    if (rank === 2) return "🥈";
-    if (rank === 3) return "🥉";
-    return null;
-  };
+  // Nobody holds a place before they have points. Otherwise everyone would be
+  // first right after a reset.
+  const placeFor = ({ rank, points }) =>
+    points > 0 ? { 1: "🥇", 2: "🥈", 3: "🥉" }[rank] || rank : "–";
 
   // =========================
   // MAIN UI
@@ -87,7 +85,7 @@ const Leaderboard = () => {
         <div className="backdrop-blur-xl bg-gradient-to-r from-indigo-500/30 to-purple-500/30 border border-white/20 rounded-2xl p-5 mb-6 flex items-center justify-between">
           <div>
             <p className="text-purple-200 text-xs uppercase tracking-wide">Your Rank</p>
-            <p className="text-3xl font-extrabold text-white">#{data.myRank}</p>
+            <p className="text-3xl font-extrabold text-white">{data.myPoints > 0 ? `#${data.myRank}` : "–"}</p>
           </div>
           <div className="text-right">
             <p className="text-purple-200 text-xs uppercase tracking-wide">Points</p>
@@ -103,7 +101,7 @@ const Leaderboard = () => {
               className="flex items-center gap-3 backdrop-blur-xl bg-white/10 border border-white/10 rounded-2xl p-3 hover:bg-white/[0.15] transition"
             >
               <div className="w-8 text-center font-bold text-white/90 text-lg">
-                {medalFor(player.rank) || player.rank}
+                {placeFor(player)}
               </div>
 
               <Avatar

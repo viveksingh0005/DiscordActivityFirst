@@ -63,7 +63,9 @@ const playRandomGame = (seed) => {
     pick: (id) => {
       const index = pickFrom([0, 3, 7, 15, -1, 16, 1.5, "3", null, undefined, NaN, {}]);
       const reply = game.pick({ roomId, id, round: room()?.round, index, lock: random() < 0.5 });
-      if (![0, 3, 7, 15].includes(index)) assert.ok(reply.error);
+      if (![0, 3, 7].includes(index) && !(index === 15 && room()?.round >= 9)) {
+        assert.ok(reply.error);
+      }
     },
     screen: (id) => game.setScreen({ roomId, id, screen: pickFrom(["home", "solo", "x", null]) }),
     wait: () => mock.timers.tick(pickFrom([50, 1500, 3000, 10000, 10300, 15000, 30000])),
