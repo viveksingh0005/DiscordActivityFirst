@@ -13,13 +13,9 @@ const gameSchema = new mongoose.Schema(
       required: true,
     },
 
-    targetSum: {
+    // The number the player has to find once the board is hidden
+    targetNumber: {
       type: Number,
-      required: true,
-    },
-
-    targetIndexes: {
-      type: [Number],
       required: true,
     },
 

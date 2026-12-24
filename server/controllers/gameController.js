@@ -3,6 +3,7 @@ import Game from "../models/Game.js";
 import User from "../models/User.js";
 
 const GRID_SIZE = 9;
+const MAX_NUMBER = 20;
 const WIN_POINTS = 10;
 
 // Keep these in step with the timers in client/src/components/RandomNumberGenerator.jsx
@@ -13,13 +14,22 @@ const GRACE_MS = 5 * 1000;
 // Timers on the client and server never match exactly
 const EARLY_TOLERANCE_MS = 1000;
 
-const isValidSelection = (selectedIndexes) =>
-  Array.isArray(selectedIndexes) &&
-  selectedIndexes.length <= GRID_SIZE &&
-  new Set(selectedIndexes).size === selectedIndexes.length &&
-  selectedIndexes.every(
-    (index) => Number.isInteger(index) && index >= 0 && index < GRID_SIZE
+// null is what the client sends when the time runs out before a letter was picked
+const isValidSelection = (selectedIndex) =>
+  selectedIndex === null ||
+  (Number.isInteger(selectedIndex) &&
+    selectedIndex >= 0 &&
+    selectedIndex < GRID_SIZE);
+
+// Every number appears only once, so the target is always under exactly one letter
+const pickNumbers = () => {
+  const pool = Array.from({ length: MAX_NUMBER }, (_, i) => i + 1);
+
+  return Array.from(
+    { length: GRID_SIZE },
+    () => pool.splice(Math.floor(Math.random() * pool.length), 1)[0]
   );
+};
 
 // Ends the game and updates the player's stats. Only the request that actually
 // moves the game out of "active" changes the stats, so repeated or parallel
@@ -90,37 +100,14 @@ export const startGame = async (req, res) => {
   try {
     await closeAbandonedGames(req.user._id);
 
-    // Generate 9 random numbers
-    const numbers = Array.from(
-      { length: GRID_SIZE },
-      () => Math.floor(Math.random() * 20) + 1
-    );
-
-    // Choose 2 or 3 numbers
-    const count = Math.random() > 0.5 ? 2 : 3;
-
-    const targetIndexes = [];
-
-    while (targetIndexes.length < count) {
-      const index = Math.floor(Math.random() * GRID_SIZE);
-
-      if (!targetIndexes.includes(index)) {
-        targetIndexes.push(index);
-      }
-    }
-
-    // Calculate target sum
-    const targetSum = targetIndexes.reduce(
-      (sum, index) => sum + numbers[index],
-      0
-    );
+    const numbers = pickNumbers();
+    const targetNumber = numbers[Math.floor(Math.random() * GRID_SIZE)];
 
     // Save game in MongoDB
     const game = await Game.create({
       player: req.user._id,
       numbers,
-      targetSum,
-      targetIndexes,
+      targetNumber,
       expiresAt: new Date(Date.now() + MEMORIZE_MS + ANSWER_MS + GRACE_MS),
     });
 
@@ -131,7 +118,7 @@ export const startGame = async (req, res) => {
 
       numbers: game.numbers,
 
-      targetSum: game.targetSum,
+      targetNumber: game.targetNumber,
     });
 
   } catch (error) {
@@ -145,13 +132,12 @@ export const startGame = async (req, res) => {
 
 export const submitAnswer = async (req, res) => {
   try {
-    const { gameId, selectedIndexes } = req.body || {};
+    const { gameId, selectedIndex } = req.body || {};
 
-    // 1. Validate input. An empty selection is allowed: it is what the client
-    // sends when the time runs out before anything was picked.
-    if (!mongoose.isValidObjectId(gameId) || !isValidSelection(selectedIndexes)) {
+    // 1. Validate input
+    if (!mongoose.isValidObjectId(gameId) || !isValidSelection(selectedIndex)) {
       return res.status(400).json({
-        message: "A valid game ID and selected indexes are required",
+        message: "A valid game ID and selected letter are required",
       });
     }
 
@@ -183,12 +169,10 @@ export const submitAnswer = async (req, res) => {
     // 4. Check the answer
     const timedOut = Boolean(game.expiresAt) && Date.now() > game.expiresAt.getTime();
 
-    const selectedSum = selectedIndexes.reduce(
-      (sum, index) => sum + game.numbers[index],
-      0
-    );
-
-    const won = !timedOut && selectedSum === game.targetSum;
+    const won =
+      !timedOut &&
+      selectedIndex !== null &&
+      game.numbers[selectedIndex] === game.targetNumber;
 
     // 5. Save the result
     const user = await finishGame({
@@ -203,7 +187,7 @@ export const submitAnswer = async (req, res) => {
 
     return res.json({
       result: won ? "win" : "lose",
-      message: won ? "🎉 You won!" : timedOut ? "⏰ Time's up" : "❌ Wrong answer",
+      message: won ? "🎉 You won!" : timedOut || selectedIndex === null ? "⏰ Time's up" : "❌ Wrong answer",
       pointsEarned: won ? WIN_POINTS : 0,
       ...stats(user),
     });

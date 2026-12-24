@@ -117,4 +117,9 @@
       align-self: center;
     }
   }
+
+  /* Picture-in-picture: without this the hidden rows push the result off screen */
+  @media (max-height: 280px) and (min-aspect-ratio: 1/1) {
+    .play { grid-template-rows: auto auto 1fr; }
+  }
 }
