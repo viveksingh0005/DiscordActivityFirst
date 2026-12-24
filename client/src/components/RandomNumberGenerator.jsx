@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 // Keep these in step with the limits in server/controllers/gameController.js
@@ -96,7 +96,6 @@ const RandomNumberGenerator = () => {
 
       setTargetNumber(data.targetNumber);
 
-      // A-P
       setLetters(
         "ABCDEFGHI".split("")
       );
@@ -126,43 +125,6 @@ const RandomNumberGenerator = () => {
 
 
   // =========================
-  // COUNTDOWN TIMERS
-  // =========================
-
-  // Memorize phase, then answer phase. Both are measured from the start of the
-  // round, like on the server, so the timer stays right even when the app was in
-  // the background and the browser paused it.
-  useEffect(() => {
-    if (loading || !gameId || gameResult) return;
-
-    const seconds = isHidden
-      ? MEMORIZE_SECONDS + ANSWER_SECONDS
-      : MEMORIZE_SECONDS;
-    const endsAt = startedAt + seconds * 1000;
-
-    const interval = setInterval(() => {
-      const remaining = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
-
-      if (remaining > 0) {
-        setTimeLeft(remaining);
-        return;
-      }
-
-      clearInterval(interval);
-
-      if (isHidden) {
-        setTimeLeft(0);
-        setTimeUp(true);
-      } else {
-        setTimeLeft(ANSWER_SECONDS);
-        setIsHidden(true);
-      }
-    }, 250);
-
-    return () => clearInterval(interval);
-  }, [loading, gameId, startedAt, isHidden, gameResult]);
-
-  // =========================
   // SELECT LETTER
   // =========================
 
@@ -187,9 +149,9 @@ const RandomNumberGenerator = () => {
   // CHECK ANSWER
   // =========================
 
-  const checkAnswer = async () => {
+  const checkAnswer = async (outOfTime) => {
 
-    if (checkingAnswer || (selected === null && !timeUp)) {
+    if (checkingAnswer || (selected === null && !outOfTime)) {
       return;
     }
 
@@ -297,11 +259,46 @@ const RandomNumberGenerator = () => {
   };
 
 
+  // =========================
+  // COUNTDOWN TIMERS
+  // =========================
+
   // Time ran out: send whatever is selected
+  const onTimeUp = useEffectEvent(() => checkAnswer(true));
+
+  // Memorize phase, then answer phase. Both are measured from the start of the
+  // round, like on the server, so the timer stays right even when the app was in
+  // the background and the browser paused it.
   useEffect(() => {
-    if (timeUp) checkAnswer();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [timeUp]);
+    if (loading || !gameId || gameResult) return;
+
+    const seconds = isHidden
+      ? MEMORIZE_SECONDS + ANSWER_SECONDS
+      : MEMORIZE_SECONDS;
+    const endsAt = startedAt + seconds * 1000;
+
+    const interval = setInterval(() => {
+      const remaining = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
+
+      if (remaining > 0) {
+        setTimeLeft(remaining);
+        return;
+      }
+
+      clearInterval(interval);
+
+      if (isHidden) {
+        setTimeLeft(0);
+        setTimeUp(true);
+        onTimeUp();
+      } else {
+        setTimeLeft(ANSWER_SECONDS);
+        setIsHidden(true);
+      }
+    }, 250);
+
+    return () => clearInterval(interval);
+  }, [loading, gameId, startedAt, isHidden, gameResult]);
 
   const isRoundOpen = Boolean(gameId) && !gameResult && !loading;
 
@@ -316,45 +313,28 @@ const RandomNumberGenerator = () => {
     navigate("/");
   };
 
+  // Leaving always works, even offline. If the server didn't hear about it, it
+  // counts the unfinished game as a loss when the next one starts.
   const confirmLeaveAsLoss = async () => {
-    if (!gameId) {
-      navigate("/");
-      return;
-    }
+    setLeaving(true);
 
     try {
-      setLeaving(true);
-      setError("");
-
-      const token = localStorage.getItem("token");
-
-      if (!token) {
-        setError("You are not logged in.");
-        setLeaving(false);
-        return;
-      }
-
       const response = await fetch("/.proxy/api/game/forfeit", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
+          Authorization: `Bearer ${localStorage.getItem("token")}`,
         },
         body: JSON.stringify({ gameId }),
+        signal: AbortSignal.timeout(5000),
       });
 
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.message || "Failed to leave game");
-      }
-
-      navigate("/");
+      if (!response.ok) console.error("Leave game failed:", response.status);
     } catch (leaveError) {
       console.error("Leave game error:", leaveError);
-      setError(leaveError.message || "Failed to leave game");
-      setLeaving(false);
     }
+
+    navigate("/");
   };
 
   const restartGame = () => {
@@ -578,7 +558,7 @@ const RandomNumberGenerator = () => {
         <div className="play-actions flex min-h-12 w-full flex-col items-center justify-center text-center tiny:min-h-0">
           {isHidden && !gameResult && (
             <button
-              onClick={checkAnswer}
+              onClick={() => checkAnswer(timeUp)}
               disabled={(selected === null && !timeUp) || checkingAnswer}
               className="min-h-12 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 px-8 text-lg font-semibold text-white shadow-lg transition enabled:hover:from-indigo-700 enabled:hover:to-purple-700 enabled:active:scale-95 disabled:cursor-not-allowed disabled:from-gray-400 disabled:to-gray-400 tiny:min-h-8 tiny:px-3 tiny:text-sm"
             >

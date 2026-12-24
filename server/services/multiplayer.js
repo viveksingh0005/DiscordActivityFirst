@@ -6,12 +6,12 @@
 //   waiting -> countdown -> memorize -> answer -> countdown ... -> final -> waiting
 // "paused" replaces the countdown when fewer than two players are left.
 
-export const GRID_SIZE = 16;
-export const MIN_PLAYERS = 2;
-export const MAX_PLAYERS = 8;
-export const TOTAL_ROUNDS = 10;
-export const CORRECT_POINTS = 6;
-export const PENALTY_POINTS = -1;
+const GRID_SIZE = 16;
+const MIN_PLAYERS = 2;
+const MAX_PLAYERS = 8;
+const TOTAL_ROUNDS = 10;
+const CORRECT_POINTS = 6;
+const PENALTY_POINTS = -1;
 const MAX_NUMBER = 50;
 
 const TIMES = {

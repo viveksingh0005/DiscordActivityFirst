@@ -87,6 +87,11 @@
     gap: clamp(0.5rem, 1.8dvh, 1.5rem);
   }
 
+  /* Small phones: a slightly smaller board keeps everyone's points on screen */
+  @media (max-height: 600px) and (max-aspect-ratio: 1/1) {
+    .play { --pattern-size: min(100%, 39dvh); }
+  }
+
   .play-head { grid-area: head; }
   .play-info { grid-area: info; }
   .play-board { grid-area: board; }

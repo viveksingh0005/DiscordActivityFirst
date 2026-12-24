@@ -36,7 +36,6 @@ const LiveNow = () => {
 
   const { phase, round, totalRounds, multiplayer, solo, minPlayers, maxPlayers } = state;
   const live = multiplayer.length > 0;
-  if (!live && solo.length === 0) return null;
 
   const playing = !["waiting", "final"].includes(phase);
   const full = multiplayer.length >= maxPlayers;
@@ -58,12 +57,12 @@ const LiveNow = () => {
 
   return (
     <div className="home-live mb-4 flex w-full flex-col gap-3 short:mb-3 short:gap-2 tiny:hidden">
-      {live && (
+      {live ? (
         <section
           aria-label="Live multiplayer"
-          className="rounded-2xl border-[1.5px] border-hot bg-gradient-to-br from-[#3a1a4d] to-panel to-65% p-4 short:p-3"
+          className="rounded-2xl border-[1.5px] border-hot bg-gradient-to-br from-[#3a1a4d] to-panel to-65% p-4 short:grid short:grid-cols-[minmax(0,1fr)_auto] short:items-center short:gap-x-3 short:p-3"
         >
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center justify-between gap-2 short:col-span-2">
             <h2 className="flex items-center gap-2.5 font-display text-xs font-bold tracking-wide text-paper">
               <span className="relative ml-1 flex h-2.5 w-2.5">
                 <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-60 motion-safe:animate-ping" />
@@ -78,8 +77,8 @@ const LiveNow = () => {
             )}
           </div>
 
-          <div className="mt-3 flex items-center gap-3">
-            <Faces people={multiplayer} size="h-11 w-11" />
+          <div className="mt-3 flex min-w-0 items-center gap-3 short:mt-2">
+            <Faces people={multiplayer} size="h-11 w-11 short:h-8 short:w-8" />
             <div className="min-w-0 text-left">
               <p className="line-clamp-2 text-sm font-semibold break-words text-paper">
                 {names(multiplayer)}
@@ -89,7 +88,7 @@ const LiveNow = () => {
           </div>
 
           {(phase === "memorize" || phase === "answer") && (
-            <div className="mt-3 flex items-center gap-3 text-xs text-haze">
+            <div className="mt-3 flex items-center gap-3 text-xs text-haze short:order-last short:col-span-2 short:mt-2">
               <span className="shrink-0">
                 {phase === "memorize" ? "Memorizing" : "Answering"}
               </span>
@@ -103,11 +102,24 @@ const LiveNow = () => {
           <button
             onClick={() => navigate("/multiplayer")}
             disabled={full}
-            className="mt-3 min-h-11 w-full rounded-lg bg-[#e32672] px-4 font-semibold text-white transition enabled:hover:brightness-110 enabled:active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-raised disabled:text-haze"
+            className="mt-3 min-h-11 w-full rounded-lg short:mt-2 short:w-auto short:text-sm bg-[#e32672] px-4 font-semibold text-white transition enabled:hover:brightness-110 enabled:active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-raised disabled:text-haze"
           >
             {action}
           </button>
         </section>
+      ) : (
+        <button
+          onClick={() => navigate("/multiplayer")}
+          className="flex min-h-11 w-full items-center justify-between gap-3 rounded-2xl border-[1.5px] border-hot bg-gradient-to-br from-[#3a1a4d] to-panel to-65% px-4 py-3 text-left transition hover:brightness-110 active:scale-[0.98] short:py-1.5"
+        >
+          <span>
+            <span className="block text-sm font-semibold text-paper">Start a multiplayer game</span>
+            <span className="block text-xs text-haze">
+              Starts when {minPlayers} players join
+            </span>
+          </span>
+          <span className="text-xl text-paper" aria-hidden="true">→</span>
+        </button>
       )}
 
       {solo.length > 0 && (

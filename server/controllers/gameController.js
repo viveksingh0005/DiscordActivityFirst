@@ -37,7 +37,7 @@ const pickNumbers = () => {
 const finishGame = async ({ gameId, playerId, won }) => {
   const finished = await Game.findOneAndUpdate(
     { _id: gameId, player: playerId, status: "active" },
-    { status: won ? "won" : "lost", pointsAwarded: won }
+    { status: won ? "won" : "lost" }
   );
 
   if (!finished) return null;

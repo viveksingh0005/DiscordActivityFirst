@@ -17,7 +17,7 @@ export const initializeDiscord = async () => {
       response_type: "code",
       state: "",
       prompt: "none",
-      scope: ["identify", "guilds", "guilds.members.read"],
+      scope: ["identify"],
     });
 
     if (!code) throw new Error("Discord did not return an authorization code");
@@ -44,10 +44,7 @@ export const initializeDiscord = async () => {
       console.error("Backend did not return access_token — share feature won't work");
     }
 
-    const instanceId = discordSdk.instanceId;
-    console.log("[initializeDiscord] instanceId:", instanceId, "user:", data.user);
-
-    return { discordSdk, instanceId, discordUser: data.user };
+    return { instanceId: discordSdk.instanceId };
   } catch (error) {
     console.error("Discord auth error:", error);
     throw error;

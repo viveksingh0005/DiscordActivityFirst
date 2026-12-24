@@ -25,11 +25,6 @@ const gameSchema = new mongoose.Schema(
       default: "active",
     },
 
-    pointsAwarded: {
-      type: Boolean,
-      default: false,
-    },
-
     // Answers after this moment count as a loss
     expiresAt: {
       type: Date,

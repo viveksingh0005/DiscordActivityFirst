@@ -60,9 +60,6 @@ const Multiplayer = () => {
   const [entry, setEntry] = useState("entering");
   const [seatError, setSeatError] = useState("");
   const [hasPlayed, setHasPlayed] = useState(false);
-  const [selection, setSelection] = useState({ round: 0, index: null, locked: false });
-  const [pickError, setPickError] = useState("");
-  const [quitOpen, setQuitOpen] = useState(false);
 
   // Take a seat on opening the screen, and again after every reconnect
   useEffect(() => {
@@ -124,8 +121,7 @@ const Multiplayer = () => {
     );
   }
 
-  const { phase, round, totalRounds, players, queue, me, board, target, reveal } = state;
-  const mine = players.find((p) => p.id === me.id);
+  const { phase, round, totalRounds, players, queue, me } = state;
 
   // =========================
   // FINAL SCORE
@@ -165,19 +161,21 @@ const Multiplayer = () => {
           ))}
         </ul>
 
-        <div className="rounded-xl border border-line bg-raised p-3 text-center">
-          <p className="font-semibold text-paper">Play {totalRounds} more rounds?</p>
-          <p className="mb-2 text-sm text-haze" role="status">
-            {queue.length} {queue.length === 1 ? "player" : "players"} ready · {seconds}s left
-          </p>
-          <TimeBar left={left} total={state.msTotal} />
-        </div>
-
-        <div className="flex flex-col gap-3 min-[360px]:flex-row-reverse">
-          <button onClick={() => ask("join")} disabled={ready} className={PRIMARY}>
-            {ready ? "Ready ✓" : "Continue"}
-          </button>
-          <button onClick={goHome} className={SECONDARY}>Back to home</button>
+        {/* Stays in view when the list of players is long: there are only 15 seconds to decide */}
+        <div className="sticky bottom-0 -mb-2 flex flex-col gap-3 bg-panel pt-1 pb-2 tiny:static">
+          <div className="rounded-xl border border-line bg-raised p-3 text-center">
+            <p className="font-semibold text-paper">Play {totalRounds} more rounds?</p>
+            <p className="mb-2 text-sm text-haze" role="status">
+              {queue.length} {queue.length === 1 ? "player" : "players"} ready · {seconds}s left
+            </p>
+            <TimeBar left={left} total={state.msTotal} />
+          </div>
+          <div className="flex flex-col gap-3 min-[360px]:flex-row-reverse">
+            <button onClick={() => ask("join")} disabled={ready} className={PRIMARY}>
+              {ready ? "Ready ✓" : "Continue"}
+            </button>
+            <button onClick={goHome} className={SECONDARY}>Back to home</button>
+          </div>
         </div>
       </Panel>
     );
@@ -239,9 +237,24 @@ const Multiplayer = () => {
     );
   }
 
-  // =========================
-  // ROUND
-  // =========================
+  return <Round state={state} left={left} ask={ask} goHome={goHome} />;
+};
+
+// =========================
+// ROUND
+// =========================
+
+// Only on screen while a session is being played, so its state (picked letter,
+// quit dialog) can't carry over into the next session
+const Round = ({ state, left, ask, goHome }) => {
+  const [selection, setSelection] = useState({ round: 0, index: null, locked: false });
+  const [pickError, setPickError] = useState("");
+  const [quitOpen, setQuitOpen] = useState(false);
+
+  const { phase, round, totalRounds, players, me, board, target, reveal } = state;
+  const seconds = Math.ceil(left / 1000);
+  const mine = players.find((p) => p.id === me.id);
+
   const inRound = phase === "memorize" || phase === "answer";
   const local =
     selection.round === round ? selection : { index: me.pick, locked: me.locked };
@@ -265,7 +278,6 @@ const Multiplayer = () => {
         correct: "Correct!",
         wrong: "Wrong letter",
         none: "No answer",
-        quit: "You're back",
       }[mine.last.kind]
     : null;
 

@@ -45,11 +45,6 @@ export const initSocket = (httpServer) => {
     });
   });
 
-  
-  io.engine.on("initial_headers", (headers, req) => {
-    console.log("[engine.io] initial_headers for:", req.url, "| origin:", req.headers.origin);
-  });
-
   // The login token says who this is. Nothing else the client sends about its
   // identity is trusted.
   io.use(async (socket, next) => {
@@ -59,18 +54,26 @@ export const initSocket = (httpServer) => {
       return next(new Error("Missing instanceId"));
     }
 
+    let userId;
     try {
-      const { userId } = jwt.verify(token, process.env.JWT_SECRET);
+      ({ userId } = jwt.verify(token, process.env.JWT_SECRET));
+    } catch {
+      return next(new Error("Login expired"));
+    }
+
+    try {
       const user = await User.findById(userId);
-      if (!user) return next(new Error("User not found"));
+      // Logging in again creates the user
+      if (!user) return next(new Error("Login expired"));
 
       socket.data.instanceId = instanceId;
       socket.data.discordId = user.discordId;
       socket.data.name = user.globalName || user.username;
       socket.data.avatar = user.avatar || null;
       next();
-    } catch {
-      next(new Error("Login expired"));
+    } catch (error) {
+      console.error("Socket login error:", error);
+      next(new Error("Server error"));
     }
   });
 

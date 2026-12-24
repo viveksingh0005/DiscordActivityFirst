@@ -1,8 +1,9 @@
-import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { socket, connectSocket, disconnectSocket } from "../socket/socket";
+import { RoomContext } from "./RoomContext";
 
-const RoomContext = createContext(null);
+const RETRY_MS = 5000;
 
 // What the others see on their Home page
 const screenFor = (path) =>
@@ -17,6 +18,8 @@ export const RoomProvider = ({ children, instanceId }) => {
   useEffect(() => {
     if (!instanceId) return;
 
+    let retryTimer;
+
     const onState = (next) => {
       setError("");
       // The server sends the time left, not a clock time, so a wrong clock on
@@ -26,11 +29,17 @@ export const RoomProvider = ({ children, instanceId }) => {
     const onDisconnect = () => setState(null);
     const onConnectError = (err) => {
       console.error("Multiplayer connection error:", err.message);
-      setError(
-        err.message === "Login expired"
-          ? "Your login has expired. Close the activity and open it again."
-          : "Can't reach the game server. Trying again..."
-      );
+      if (err.message === "Login expired") {
+        setError("Your login has expired. Close the activity and open it again.");
+        return;
+      }
+      setError("Can't reach the game server. Trying again...");
+
+      // socket.io retries a lost connection itself, but not one that the server refused
+      if (!socket.active) {
+        clearTimeout(retryTimer);
+        retryTimer = setTimeout(() => connectSocket(instanceId), RETRY_MS);
+      }
     };
 
     socket.on("state", onState);
@@ -39,6 +48,7 @@ export const RoomProvider = ({ children, instanceId }) => {
     connectSocket(instanceId);
 
     return () => {
+      clearTimeout(retryTimer);
       socket.off("state", onState);
       socket.off("disconnect", onDisconnect);
       socket.off("connect_error", onConnectError);
@@ -67,5 +77,3 @@ export const RoomProvider = ({ children, instanceId }) => {
     </RoomContext.Provider>
   );
 };
-
-export const useRoom = () => useContext(RoomContext);

@@ -6,9 +6,7 @@ import { initializeDiscord } from "./discordSdk";
 import Profile from "./components/Profile";
 import Leaderboard from "./components/Leaderboard";
 import Multiplayer from "./components/Multiplayer";
-import { RoomProvider } from "./context/RoomContext";
-
-console.error("🔥🔥🔥 APP.JSX LOADED - BUILD CHECK 🔥🔥🔥");
+import { RoomProvider } from "./context/RoomProvider";
 
 function App() {
   const [authReady, setAuthReady] = useState(false);

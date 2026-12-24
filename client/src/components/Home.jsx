@@ -5,7 +5,7 @@ import LiveNow from "./LiveNow";
 import { useRoom } from "../context/RoomContext";
 
 const Home = () => {
-    const [user, setUser] = useState(null);
+    const [user] = useState(() => JSON.parse(localStorage.getItem("user")));
     const navigate = useNavigate();
     const { state } = useRoom();
 
@@ -14,13 +14,6 @@ const Home = () => {
     useEffect(() => {
         if (stillPlaying) navigate("/multiplayer");
     }, [stillPlaying, navigate]);
-
-    useEffect(() => {
-        const storedUser = localStorage.getItem("user");
-        if (storedUser) {
-            setUser(JSON.parse(storedUser));
-        }
-    }, []);
 
     return (
         <div
