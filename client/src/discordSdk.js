@@ -30,10 +30,12 @@ export const initializeDiscord = async () => {
 
     const data = await response.json();
 
-    if (data.token) {
-      localStorage.setItem("token", data.token);
-      localStorage.setItem("user", JSON.stringify(data.user));
+    if (!response.ok || !data.token) {
+      throw new Error(data.message || "Login failed. Please reopen the app.");
     }
+
+    localStorage.setItem("token", data.token);
+    localStorage.setItem("user", JSON.stringify(data.user));
 
     if (data.access_token) {
       accessToken = data.access_token;

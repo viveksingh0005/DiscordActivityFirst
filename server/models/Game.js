@@ -33,11 +33,18 @@ const gameSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+
+    // Answers after this moment count as a loss
+    expiresAt: {
+      type: Date,
+    },
   },
   {
     timestamps: true,
   }
 );
+
+gameSchema.index({ player: 1, status: 1 });
 
 const Game = mongoose.model("Game", gameSchema);
 

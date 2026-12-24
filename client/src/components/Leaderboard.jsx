@@ -117,7 +117,7 @@ const Leaderboard = () => {
         <div className="flex flex-col gap-2 pb-6">
           {data.topPlayers.map((player) => (
             <div
-              key={player.rank}
+              key={player.discordId}
               className="flex items-center gap-3 backdrop-blur-xl bg-white/10 border border-white/10 rounded-2xl p-3 hover:bg-white/[0.15] transition"
             >
               <div className="w-8 text-center font-bold text-white/90 text-lg">

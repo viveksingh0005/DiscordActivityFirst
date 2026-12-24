@@ -1,5 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+
+// Keep these in step with the limits in server/controllers/gameController.js
+const MEMORIZE_SECONDS = 20;
+const ANSWER_SECONDS = 30;
+
 const RandomNumberGenerator = () => {
   // =========================
   // GAME STATE
@@ -8,7 +13,8 @@ const RandomNumberGenerator = () => {
   const [numbers, setNumbers] = useState([]);
   const [letters, setLetters] = useState([]);
 
-  const [timeLeft, setTimeLeft] = useState(20);
+  const [timeLeft, setTimeLeft] = useState(MEMORIZE_SECONDS);
+  const [timeUp, setTimeUp] = useState(false);
   const [isHidden, setIsHidden] = useState(false);
 
   const [targetSum, setTargetSum] = useState(null);
@@ -34,6 +40,10 @@ const RandomNumberGenerator = () => {
 
   const [leaveConfirm, setLeaveConfirm] = useState(false);
   const [leaving, setLeaving] = useState(false);
+
+  // React runs effects twice in development. Without this, the first game would
+  // be started, abandoned and counted as a loss.
+  const hasStarted = useRef(false);
 
 
   // =========================
@@ -63,8 +73,6 @@ const RandomNumberGenerator = () => {
       });
 
       const data = await response.json();
-
-      console.log("Game started:", data);
 
       if (!response.ok) {
         throw new Error(
@@ -105,45 +113,45 @@ const RandomNumberGenerator = () => {
   };
 
   useEffect(() => {
+    if (hasStarted.current) return;
+    hasStarted.current = true;
     startGame();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
 
   // =========================
-  // COUNTDOWN TIMER
+  // COUNTDOWN TIMERS
   // =========================
 
+  // Memorize phase, then answer phase. Both count down to a fixed moment, so the
+  // timer stays right even when the browser slows down a tab in the background.
   useEffect(() => {
-    // Don't start timer while loading
-    if (loading) return;
+    if (loading || !gameId || gameResult) return;
 
-    // Don't start if game didn't load
-    if (!gameId) return;
+    const seconds = isHidden ? ANSWER_SECONDS : MEMORIZE_SECONDS;
+    const endsAt = Date.now() + seconds * 1000;
 
     const interval = setInterval(() => {
-      setTimeLeft((prev) => {
+      const remaining = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
 
-        if (prev <= 1) {
-          clearInterval(interval);
+      if (remaining > 0) {
+        setTimeLeft(remaining);
+        return;
+      }
 
-          // Hide numbers
-          setIsHidden(true);
-
-          return 0;
-        }
-
-        return prev - 1;
-      });
-
-    }, 1000);
-
-    return () => {
       clearInterval(interval);
-    };
 
-  }, [loading, gameId]);
+      if (isHidden) {
+        setTimeLeft(0);
+        setTimeUp(true);
+      } else {
+        setTimeLeft(ANSWER_SECONDS);
+        setIsHidden(true);
+      }
+    }, 250);
 
+    return () => clearInterval(interval);
+  }, [loading, gameId, isHidden, gameResult]);
 
   // =========================
   // SELECT LETTER
@@ -158,8 +166,8 @@ const RandomNumberGenerator = () => {
     // Don't allow selection after result
     if (gameResult) return;
 
-    // Don't allow selection while checking
-    if (checkingAnswer) return;
+    // Don't allow selection while checking or after the time is up
+    if (checkingAnswer || timeUp) return;
 
     setSelected((prev) => {
 
@@ -185,7 +193,7 @@ const RandomNumberGenerator = () => {
 
   const checkAnswer = async () => {
 
-    if (selected.length === 0) {
+    if (checkingAnswer || (selected.length === 0 && !timeUp)) {
       return;
     }
 
@@ -233,17 +241,15 @@ const RandomNumberGenerator = () => {
 
       const data = await response.json();
 
-      console.log(
-        "Answer response:",
-        data
-      );
-
       if (!response.ok) {
         throw new Error(
           data.message ||
           "Failed to check answer"
         );
       }
+
+      // The round is over, so there is nothing left to forfeit
+      setLeaveConfirm(false);
 
       // =========================
       // WIN
@@ -293,7 +299,11 @@ const RandomNumberGenerator = () => {
   };
 
 
-
+  // Time ran out: send whatever is selected
+  useEffect(() => {
+    if (timeUp) checkAnswer();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [timeUp]);
 
   const isRoundOpen = Boolean(gameId) && !gameResult && !loading;
 
@@ -357,7 +367,8 @@ const RandomNumberGenerator = () => {
     setGameId(null);
     setPoints(null);
     setError("");
-    setTimeLeft(20);
+    setTimeLeft(MEMORIZE_SECONDS);
+    setTimeUp(false);
     setNumbers([]);
     setLetters([]);
     setShowOriginal(false);
@@ -425,6 +436,13 @@ const RandomNumberGenerator = () => {
             Try Again
           </button>
 
+          <button
+            onClick={() => navigate("/")}
+            className="ml-3 px-6 py-3 text-gray-600 rounded-xl font-semibold hover:bg-gray-100 transition"
+          >
+            Back to Home
+          </button>
+
         </div>
 
       </div>
@@ -483,7 +501,7 @@ const RandomNumberGenerator = () => {
 
       {!isHidden && (
 
-        <div className="mb-8">
+        <div className="mb-12">
 
           <div
             className={`
@@ -533,6 +551,13 @@ const RandomNumberGenerator = () => {
 
           <p className="text-gray-600 mb-2 font-medium">
             Target Sum
+            {!gameResult && (
+              <span
+                className={`ml-3 font-bold tabular-nums ${timeLeft <= 10 ? "text-red-600" : "text-indigo-600"}`}
+              >
+                ⏳ {timeLeft}s
+              </span>
+            )}
           </p>
 
           <div className="inline-flex items-center justify-center px-10 py-4 bg-gradient-to-r from-purple-600 to-indigo-600 text-white text-4xl font-bold rounded-2xl shadow-lg">
@@ -601,13 +626,12 @@ const RandomNumberGenerator = () => {
 
             return (
 
-              <div
+              <button
+                type="button"
                 key={index}
-
-                onClick={() =>
-                  isHidden &&
-                  handleSelect(index)
-                }
+                disabled={!isHidden || Boolean(gameResult) || timeUp}
+                aria-pressed={isSelected}
+                onClick={() => handleSelect(index)}
 
                 className={`
                   w-16
@@ -626,7 +650,7 @@ const RandomNumberGenerator = () => {
                   duration-300
 
                   ${isHidden
-                    ? "cursor-pointer hover:scale-105 active:scale-95"
+                    ? "cursor-pointer enabled:hover:scale-105 enabled:active:scale-95"
                     : ""
                   }
 
@@ -652,7 +676,7 @@ const RandomNumberGenerator = () => {
                   : numbers[index]
                 }
 
-              </div>
+              </button>
 
             );
 
@@ -676,7 +700,7 @@ const RandomNumberGenerator = () => {
             <button
               onClick={checkAnswer}
               disabled={
-                selected.length === 0 ||
+                (selected.length === 0 && !timeUp) ||
                 checkingAnswer
               }
 
@@ -690,7 +714,7 @@ const RandomNumberGenerator = () => {
                 shadow-lg
                 transition-all
 
-                ${selected.length === 0 ||
+                ${(selected.length === 0 && !timeUp) ||
                   checkingAnswer
 
                   ? "bg-gray-300 cursor-not-allowed"
@@ -803,6 +827,7 @@ const RandomNumberGenerator = () => {
               You have not submitted an answer yet. Leaving now will be counted
               as a loss.
             </p>
+            {error && <p className="mb-4 text-sm text-red-600">{error}</p>}
             <div className="flex flex-col gap-3 sm:flex-row sm:justify-center">
               <button
                 type="button"

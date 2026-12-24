@@ -32,8 +32,6 @@ export const discordLogin = async (req, res) => {
 
     const tokenData = await tokenResponse.json();
 
-    console.log("Discord token response:", tokenData);
-
     if (!tokenResponse.ok) {
       return res.status(400).json({
         message: "Discord token exchange failed",
@@ -52,8 +50,6 @@ export const discordLogin = async (req, res) => {
     );
 
     const discordUser = await userResponse.json();
-
-    console.log("Discord user:", discordUser);
 
     if (!userResponse.ok) {
       return res.status(400).json({

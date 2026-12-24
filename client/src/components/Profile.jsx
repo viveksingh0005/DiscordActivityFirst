@@ -1,14 +1,14 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-
-
+import { shareScoreToDiscord } from "../utils/shareScore";
 
 const Profile = () => {
   const navigate = useNavigate();
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  
+  const [shareError, setShareError] = useState("");
+  const [sharing, setSharing] = useState(false);
 
   useEffect(() => {
     const fetchProfile = async () => {
@@ -48,7 +48,23 @@ const Profile = () => {
       ? Math.round((profile.gamesWon / profile.gamesPlayed) * 100)
       : 0;
 
-  
+  const handleShare = async () => {
+    try {
+      setSharing(true);
+      setShareError("");
+
+      await shareScoreToDiscord({
+        points: profile.totalScore,
+        rank: profile.myRank,
+        name: profile.globalName || profile.username,
+      });
+    } catch (err) {
+      console.error("Share error:", err);
+      setShareError("Couldn't share right now. Try again.");
+    } finally {
+      setSharing(false);
+    }
+  };
 
   if (loading) {
     return (
@@ -136,16 +152,11 @@ const Profile = () => {
           </div>
 
           <button
-            onClick={() =>
-              shareScoreToDiscord({
-                points: profile.totalScore,
-                rank: profile.myRank,
-                name: profile.globalName,
-              })
-            }
-            className="w-full py-3 rounded-2xl font-semibold text-white bg-gradient-to-r from-pink-500 to-purple-500"
+            onClick={handleShare}
+            disabled={sharing}
+            className="w-full py-3 rounded-2xl font-semibold text-white bg-gradient-to-r from-pink-500 to-purple-500 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            📤 Share my score
+            {sharing ? "Sharing..." : "📤 Share my score"}
           </button>
 
           {shareError && (

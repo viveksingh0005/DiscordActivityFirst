@@ -1,5 +1,9 @@
 import User from "../models/User.js"; 
 
+// Rank = 1 + number of players with strictly more points, so equal scores share a rank
+const getRank = async (points) =>
+  (await User.countDocuments({ points: { $gt: points || 0 } })) + 1;
+
 export const getProfile = async (req, res) => {
   try {
     const user = await User.findById(req.user._id).select(
@@ -18,6 +22,7 @@ export const getProfile = async (req, res) => {
       totalScore: user.points || 0,
       gamesPlayed: user.gamesPlayed || 0,
       gamesWon: user.gamesWon || 0,
+      myRank: await getRank(user.points),
     });
 
   } catch (error) {
@@ -34,7 +39,7 @@ export const getLeaderboard = async (req, res) => {
   try {
     // Top 10 players by points
     const topPlayers = await User.find()
-      .sort({ points: -1 })
+      .sort({ points: -1, _id: 1 })
       .limit(10)
       .select("username globalName avatar discordId points gamesPlayed gamesWon");
 
@@ -45,16 +50,11 @@ export const getLeaderboard = async (req, res) => {
       return res.status(404).json({ message: "User not found" });
     }
 
-    // Rank = 1 + number of players with strictly more points
-    const higherScoreCount = await User.countDocuments({
-      points: { $gt: currentUser.points || 0 },
-    });
-
-    const myRank = higherScoreCount + 1;
+    const myRank = await getRank(currentUser.points);
 
     res.json({
-      topPlayers: topPlayers.map((u, index) => ({
-        rank: index + 1,
+      topPlayers: topPlayers.map((u) => ({
+        rank: 1 + topPlayers.filter((other) => other.points > u.points).length,
         username: u.username,
         globalName: u.globalName,
         avatar: u.avatar,
