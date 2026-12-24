@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { api } from "../utils/api";
 
 // Keep these in step with the limits in server/controllers/gameController.js
 const MEMORIZE_SECONDS = 20;
@@ -59,30 +60,7 @@ const RandomNumberGenerator = () => {
       setLoading(true);
       setError("");
 
-      const token = localStorage.getItem("token");
-
-      // Make sure user is logged in
-      if (!token) {
-        setError("You are not logged in.");
-        setLoading(false);
-        return;
-      }
-
-      const response = await fetch("/.proxy/api/game/start", {
-        method: "POST",
-
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(
-          data.message || "Failed to start game"
-        );
-      }
+      const data = await api("/game/start", { method: "POST" });
 
       // =========================
       // SAVE BACKEND GAME DATA
@@ -165,47 +143,11 @@ const RandomNumberGenerator = () => {
       setCheckingAnswer(true);
       setError("");
 
-      const token = localStorage.getItem("token");
-
-      if (!token) {
-        setError("You are not logged in.");
-        setCheckingAnswer(false);
-        return;
-      }
-
-      // =========================
-      // SEND ANSWER TO BACKEND
-      // =========================
-
-      const response = await fetch(
-        "/.proxy/api/game/answer",
-        {
-          method: "POST",
-
-          headers: {
-            "Content-Type": "application/json",
-
-            Authorization:
-              `Bearer ${token}`,
-          },
-
-          body: JSON.stringify({
-            gameId: gameId,
-
-            // null when the time ran out with nothing selected
-            selectedIndex: selected,
-          }),
-        }
-      );
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(
-          data.message ||
-          "Failed to check answer"
-        );
-      }
+      const data = await api("/game/answer", {
+        method: "POST",
+        // null when the time ran out with nothing selected
+        body: { gameId, selectedIndex: selected },
+      });
 
       // The round is over, so there is nothing left to forfeit
       setLeaveConfirm(false);
@@ -319,17 +261,7 @@ const RandomNumberGenerator = () => {
     setLeaving(true);
 
     try {
-      const response = await fetch("/.proxy/api/game/forfeit", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${localStorage.getItem("token")}`,
-        },
-        body: JSON.stringify({ gameId }),
-        signal: AbortSignal.timeout(5000),
-      });
-
-      if (!response.ok) console.error("Leave game failed:", response.status);
+      await api("/game/forfeit", { method: "POST", body: { gameId }, timeout: 5000 });
     } catch (leaveError) {
       console.error("Leave game error:", leaveError);
     }

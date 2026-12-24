@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Avatar from "./Avatar";
+import { api } from "../utils/api";
 
 const Leaderboard = () => {
   const navigate = useNavigate();
@@ -11,27 +12,7 @@ const Leaderboard = () => {
   useEffect(() => {
     const fetchLeaderboard = async () => {
       try {
-        const token = localStorage.getItem("token");
-
-        if (!token) {
-          setError("You are not logged in.");
-          setLoading(false);
-          return;
-        }
-
-        const response = await fetch("/.proxy/api/user/leaderboard", {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        });
-
-        const result = await response.json();
-
-        if (!response.ok) {
-          throw new Error(result.message || "Failed to load leaderboard");
-        }
-
-        setData(result);
+        setData(await api("/user/leaderboard"));
         setLoading(false);
 
       } catch (err) {

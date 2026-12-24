@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Avatar from "./Avatar";
+import { api } from "../utils/api";
 import { shareScoreToDiscord } from "../utils/shareScore";
 
 const Profile = () => {
@@ -14,25 +15,7 @@ const Profile = () => {
   useEffect(() => {
     const fetchProfile = async () => {
       try {
-        const token = localStorage.getItem("token");
-
-        if (!token) {
-          setError("You are not logged in.");
-          setLoading(false);
-          return;
-        }
-
-        const response = await fetch("/.proxy/api/user/profile", {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-
-        const data = await response.json();
-
-        if (!response.ok) {
-          throw new Error(data.message || "Failed to load profile");
-        }
-
-        setProfile(data);
+        setProfile(await api("/user/profile"));
         setLoading(false);
       } catch (err) {
         console.error("Profile fetch error:", err);
