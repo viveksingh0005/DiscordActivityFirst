@@ -1,38 +1,114 @@
+import mongoose from "mongoose";
 import Game from "../models/Game.js";
+import User from "../models/User.js";
+
+const GRID_SIZE = 9;
+const MAX_NUMBER = 20;
+const WIN_POINTS = 4;
+
+// Keep these in step with the timers in client/src/components/RandomNumberGenerator.jsx
+const MEMORIZE_MS = 20 * 1000;
+const ANSWER_MS = 30 * 1000;
+// Allows for network delay, so an answer sent at the last second still counts
+const GRACE_MS = 5 * 1000;
+// Timers on the client and server never match exactly
+const EARLY_TOLERANCE_MS = 1000;
+
+// null is what the client sends when the time runs out before a letter was picked
+const isValidSelection = (selectedIndex) =>
+  selectedIndex === null ||
+  (Number.isInteger(selectedIndex) &&
+    selectedIndex >= 0 &&
+    selectedIndex < GRID_SIZE);
+
+// Every number appears only once, so the target is always under exactly one letter
+const pickNumbers = () => {
+  const pool = Array.from({ length: MAX_NUMBER }, (_, i) => i + 1);
+
+  return Array.from(
+    { length: GRID_SIZE },
+    () => pool.splice(Math.floor(Math.random() * pool.length), 1)[0]
+  );
+};
+
+// Ends the game and updates the player's stats. Only the request that actually
+// moves the game out of "active" changes the stats, so repeated or parallel
+// requests can never count one game twice.
+const finishGame = async ({ gameId, playerId, won }) => {
+  const finished = await Game.findOneAndUpdate(
+    { _id: gameId, player: playerId, status: "active" },
+    { status: won ? "won" : "lost" }
+  );
+
+  if (!finished) return null;
+
+  return User.findByIdAndUpdate(
+    playerId,
+    {
+      $inc: {
+        gamesPlayed: 1,
+        gamesWon: won ? 1 : 0,
+        points: won ? WIN_POINTS : 0,
+      },
+    },
+    { returnDocument: "after" }
+  );
+};
+
+const stats = (user) => ({
+  points: user.points,
+  gamesPlayed: user.gamesPlayed,
+  gamesWon: user.gamesWon,
+});
+
+// The result of a game that was already over, e.g. when the client retries
+// because the first response got lost
+const sendFinishedGame = async (res, gameId, playerId) => {
+  const [game, user] = await Promise.all([
+    Game.findById(gameId),
+    User.findById(playerId),
+  ]);
+  const won = game.status === "won";
+
+  return res.json({
+    result: won ? "win" : "lose",
+    message: "This game has already ended",
+    alreadyEnded: true,
+    pointsEarned: won ? WIN_POINTS : 0,
+    ...stats(user),
+  });
+};
+
+// A game the player walked away from (closed the app, refreshed) counts as a loss.
+// Games from before the answer deadline existed are closed without touching stats.
+const closeAbandonedGames = async (playerId) => {
+  const openGames = await Game.find({ player: playerId, status: "active" });
+
+  for (const game of openGames) {
+    if (game.expiresAt) {
+      await finishGame({ gameId: game._id, playerId, won: false });
+    } else {
+      await Game.updateOne(
+        { _id: game._id, status: "active" },
+        { status: "lost" }
+      );
+    }
+  }
+};
 
 export const startGame = async (req, res) => {
   try {
-    // Generate 16 random numbers
-    const numbers = Array.from(
-      { length: 9 },
-      () => Math.floor(Math.random() * 20) + 1
-    );
+    await closeAbandonedGames(req.user._id);
 
-    // Choose 2 or 3 numbers
-    const count = Math.random() > 0.5 ? 2 : 3;
-
-    const targetIndexes = [];
-
-    while (targetIndexes.length < count) {
-      const index = Math.floor(Math.random() * 9);
-
-      if (!targetIndexes.includes(index)) {
-        targetIndexes.push(index);
-      }
-    }
-
-    // Calculate target sum
-    const targetSum = targetIndexes.reduce(
-      (sum, index) => sum + numbers[index],
-      0
-    );
+    const numbers = pickNumbers();
+    const targetNumber = numbers[Math.floor(Math.random() * GRID_SIZE)];
 
     // Save game in MongoDB
     const game = await Game.create({
       player: req.user._id,
       numbers,
-      targetSum,
-      targetIndexes,
+      targetNumber,
+      expiresAt: new Date(Date.now() + MEMORIZE_MS + ANSWER_MS + GRACE_MS),
     });
 
     res.json({
@@ -42,7 +118,7 @@ export const startGame = async (req, res) => {
 
       numbers: game.numbers,
 
-      targetSum: game.targetSum,
+      targetNumber: game.targetNumber,
     });
 
   } catch (error) {
@@ -53,14 +129,15 @@ export const startGame = async (req, res) => {
     });
   }
 };
+
 export const submitAnswer = async (req, res) => {
   try {
-    const { gameId, selectedIndexes } = req.body;
+    const { gameId, selectedIndex } = req.body || {};
 
     // 1. Validate input
-    if (!gameId || !Array.isArray(selectedIndexes)) {
+    if (!mongoose.isValidObjectId(gameId) || !isValidSelection(selectedIndex)) {
       return res.status(400).json({
-        message: "Game ID and selected indexes are required",
+        message: "A valid game ID and selected letter are required",
       });
     }
 
@@ -76,62 +153,43 @@ export const submitAnswer = async (req, res) => {
       });
     }
 
-    // 3. Make sure game is still active
     if (game.status !== "active") {
+      return sendFinishedGame(res, game._id, req.user._id);
+    }
+
+    // 3. Nobody can answer while the numbers are still on screen
+    const elapsed = Date.now() - game.createdAt.getTime();
+
+    if (elapsed < MEMORIZE_MS - EARLY_TOLERANCE_MS) {
       return res.status(400).json({
-        message: "This game has already ended",
+        message: "Wait until the numbers are hidden",
       });
     }
 
-    // 4. Calculate the player's answer
-    const selectedSum = selectedIndexes.reduce(
-      (sum, index) => {
-        return sum + game.numbers[index];
-      },
-      0
-    );
+    // 4. Check the answer
+    const timedOut = Boolean(game.expiresAt) && Date.now() > game.expiresAt.getTime();
 
-    // 5. Check answer
-    if (selectedSum === game.targetSum) {
-      
-      // Player won
-      game.status = "won";
-      game.pointsAwarded = true;
+    const won =
+      !timedOut &&
+      selectedIndex !== null &&
+      game.numbers[selectedIndex] === game.targetNumber;
 
-      await game.save();
+    // 5. Save the result
+    const user = await finishGame({
+      gameId: game._id,
+      playerId: req.user._id,
+      won,
+    });
 
-      // Award points
-      req.user.points += 10;
-      req.user.gamesPlayed += 1;
-      req.user.gamesWon += 1;
-
-      await req.user.save();
-
-      return res.json({
-        result: "win",
-        message: "🎉 You won!",
-        pointsEarned: 10,
-        points: req.user.points,
-        gamesPlayed: req.user.gamesPlayed,
-        gamesWon: req.user.gamesWon,
-      });
+    if (!user) {
+      return sendFinishedGame(res, game._id, req.user._id);
     }
-
-    // Player lost
-    game.status = "lost";
-
-    await game.save();
-
-    req.user.gamesPlayed += 1;
-
-    await req.user.save();
 
     return res.json({
-      result: "lose",
-      message: "❌ Wrong answer",
-      points: req.user.points,
-      gamesPlayed: req.user.gamesPlayed,
-      gamesWon: req.user.gamesWon,
+      result: won ? "win" : "lose",
+      message: won ? "🎉 You won!" : timedOut || selectedIndex === null ? "⏰ Time's up" : "❌ Wrong answer",
+      pointsEarned: won ? WIN_POINTS : 0,
+      ...stats(user),
     });
 
   } catch (error) {
@@ -145,11 +203,11 @@ export const submitAnswer = async (req, res) => {
 
 export const forfeitGame = async (req, res) => {
   try {
-    const { gameId } = req.body;
+    const { gameId } = req.body || {};
 
-    if (!gameId) {
+    if (!mongoose.isValidObjectId(gameId)) {
       return res.status(400).json({
-        message: "Game ID is required",
+        message: "A valid game ID is required",
       });
     }
 
@@ -164,26 +222,21 @@ export const forfeitGame = async (req, res) => {
       });
     }
 
-    if (game.status !== "active") {
-      return res.json({
-        result: "already_ended",
-        status: game.status,
-        points: req.user.points,
-      });
+    const user = await finishGame({
+      gameId: game._id,
+      playerId: req.user._id,
+      won: false,
+    });
+
+    if (!user) {
+      return sendFinishedGame(res, game._id, req.user._id);
     }
-
-    game.status = "lost";
-    await game.save();
-
-    req.user.gamesPlayed += 1;
-    await req.user.save();
 
     return res.json({
       result: "lose",
       message: "Game forfeited",
-      points: req.user.points,
-      gamesPlayed: req.user.gamesPlayed,
-      gamesWon: req.user.gamesWon,
+      pointsEarned: 0,
+      ...stats(user),
     });
   } catch (error) {
     console.error("Forfeit game error:", error);
@@ -193,4 +246,3 @@ export const forfeitGame = async (req, res) => {
     });
   }
 };
-

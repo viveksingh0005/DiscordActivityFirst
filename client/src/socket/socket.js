@@ -14,15 +14,12 @@ export const socket = io(SOCKET_URL, {
 
 
 // Call this once, after Discord auth + instanceId are available
-export const connectSocket = ({ instanceId, discordUser }) => {
+export const connectSocket = (instanceId) => {
   if (socket.connected) return;
 
-  socket.auth = {
-    instanceId,
-    discordId: discordUser.id,
-    username: discordUser.username,
-    avatar: discordUser.avatar,
-  };
+  // Read again on every reconnect. The server gets the player's identity from the token.
+  socket.auth = (send) =>
+    send({ instanceId, token: localStorage.getItem("token") });
 
   socket.connect();
 };

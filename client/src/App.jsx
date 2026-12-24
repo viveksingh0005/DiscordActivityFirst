@@ -1,20 +1,17 @@
-import { Routes, Route, useNavigate } from "react-router-dom";
+import { Routes, Route } from "react-router-dom";
 import RandomNumberGenerator from "./components/RandomNumberGenerator";
 import Home from "./components/Home";
 import { useEffect, useState, useRef } from "react";
 import { initializeDiscord } from "./discordSdk";
 import Profile from "./components/Profile";
 import Leaderboard from "./components/Leaderboard";
-import Lobby from "./components/Lobby";
-import PatternGame from "./components/PatternGame";
-import { RoomProvider } from "./context/RoomContext";
-
-console.error("🔥🔥🔥 APP.JSX LOADED - BUILD CHECK 🔥🔥🔥");
+import Multiplayer from "./components/Multiplayer";
+import { RoomProvider } from "./context/RoomProvider";
 
 function App() {
   const [authReady, setAuthReady] = useState(false);
   const [authError, setAuthError] = useState(null);
-  const [discordData, setDiscordData] = useState({ instanceId: null, discordUser: null });
+  const [discordData, setDiscordData] = useState({ instanceId: null });
   const hasInitialized = useRef(false); // 👈 naya — duplicate call rokne ke liye
 
   useEffect(() => {
@@ -22,8 +19,8 @@ function App() {
     hasInitialized.current = true;
 
     initializeDiscord()
-      .then(({ instanceId, discordUser }) => { // 👈 badla — ab data capture kar rahe hain
-        setDiscordData({ instanceId, discordUser });
+      .then(({ instanceId }) => {
+        setDiscordData({ instanceId });
         setAuthReady(true);
       })
       .catch((err) => {
@@ -34,9 +31,10 @@ function App() {
 
   if (authError) {
     return (
-      <div style={{ textAlign: "center", padding: "40px" }}>
-        <h2>Unable to connect</h2>
-        <p>{authError}</p>
+      <div className="screen dotted flex flex-col items-center justify-center gap-2 text-center">
+        <h1 className="font-display text-2xl font-bold text-paper">Unable to connect</h1>
+        <p className="max-w-md text-haze">{authError}</p>
+        <p className="max-w-md text-sm text-haze">Close the activity and open it again.</p>
       </div>
     );
   }
@@ -44,13 +42,7 @@ function App() {
   if (!authReady) {
     return (
       <div
-        className="min-h-[100dvh] w-full flex items-center justify-center"
-        style={{
-          backgroundColor: "#120E27",
-          backgroundImage:
-            "radial-gradient(rgba(255,255,255,0.05) 1px, transparent 1px)",
-          backgroundSize: "22px 22px",
-        }}
+        className="screen dotted flex items-center justify-center"
       >
         <div className="flex flex-col items-center">
           <div className="grid grid-cols-2 gap-2 mb-5" aria-hidden="true">
@@ -71,7 +63,7 @@ function App() {
           <p
             style={{
               color: "#A79BD1",
-              fontFamily: "'JetBrains Mono', monospace",
+              fontFamily: "var(--font-mono)",
               fontSize: "0.8rem",
               letterSpacing: "0.02em",
             }}
@@ -84,14 +76,13 @@ function App() {
   }
 
   return (
-    <RoomProvider instanceId={discordData.instanceId} discordUser={discordData.discordUser}> {/* 👈 badla */}
+    <RoomProvider instanceId={discordData.instanceId}>
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/game" element={<RandomNumberGenerator />} />
         <Route path="/profile" element={<Profile />} />
         <Route path="/leaderboard" element={<Leaderboard />} />
-        <Route path="/lobby" element={<Lobby />} />
-        <Route path="/gamemultiplayer" element={<PatternGame/>} />
+        <Route path="/multiplayer" element={<Multiplayer />} />
       </Routes>
     </RoomProvider>
   );

@@ -13,13 +13,9 @@ const gameSchema = new mongoose.Schema(
       required: true,
     },
 
-    targetSum: {
+    // The number the player has to find once the board is hidden
+    targetNumber: {
       type: Number,
-      required: true,
-    },
-
-    targetIndexes: {
-      type: [Number],
       required: true,
     },
 
@@ -29,15 +25,17 @@ const gameSchema = new mongoose.Schema(
       default: "active",
     },
 
-    pointsAwarded: {
-      type: Boolean,
-      default: false,
+    // Answers after this moment count as a loss
+    expiresAt: {
+      type: Date,
     },
   },
   {
     timestamps: true,
   }
 );
+
+gameSchema.index({ player: 1, status: 1 });
 
 const Game = mongoose.model("Game", gameSchema);
 
