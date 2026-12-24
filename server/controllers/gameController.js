@@ -4,7 +4,7 @@ import User from "../models/User.js";
 
 const GRID_SIZE = 9;
 const MAX_NUMBER = 20;
-const WIN_POINTS = 10;
+const WIN_POINTS = 4;
 
 // Keep these in step with the timers in client/src/components/RandomNumberGenerator.jsx
 const MEMORIZE_MS = 20 * 1000;

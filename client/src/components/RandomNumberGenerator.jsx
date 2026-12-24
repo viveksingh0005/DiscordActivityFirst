@@ -14,6 +14,8 @@ const RandomNumberGenerator = () => {
   const [letters, setLetters] = useState([]);
 
   const [timeLeft, setTimeLeft] = useState(MEMORIZE_SECONDS);
+  // When this round's numbers appeared
+  const [startedAt, setStartedAt] = useState(null);
   const [timeUp, setTimeUp] = useState(false);
   const [isHidden, setIsHidden] = useState(false);
 
@@ -38,6 +40,7 @@ const RandomNumberGenerator = () => {
 
   // Points received from backend
   const [points, setPoints] = useState(null);
+  const [pointsEarned, setPointsEarned] = useState(0);
 
   const [leaveConfirm, setLeaveConfirm] = useState(false);
   const [leaving, setLeaving] = useState(false);
@@ -87,6 +90,8 @@ const RandomNumberGenerator = () => {
 
       setGameId(data.gameId);
 
+      setStartedAt(Date.now());
+
       setNumbers(data.numbers);
 
       setTargetNumber(data.targetNumber);
@@ -124,13 +129,16 @@ const RandomNumberGenerator = () => {
   // COUNTDOWN TIMERS
   // =========================
 
-  // Memorize phase, then answer phase. Both count down to a fixed moment, so the
-  // timer stays right even when the browser slows down a tab in the background.
+  // Memorize phase, then answer phase. Both are measured from the start of the
+  // round, like on the server, so the timer stays right even when the app was in
+  // the background and the browser paused it.
   useEffect(() => {
     if (loading || !gameId || gameResult) return;
 
-    const seconds = isHidden ? ANSWER_SECONDS : MEMORIZE_SECONDS;
-    const endsAt = Date.now() + seconds * 1000;
+    const seconds = isHidden
+      ? MEMORIZE_SECONDS + ANSWER_SECONDS
+      : MEMORIZE_SECONDS;
+    const endsAt = startedAt + seconds * 1000;
 
     const interval = setInterval(() => {
       const remaining = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
@@ -152,7 +160,7 @@ const RandomNumberGenerator = () => {
     }, 250);
 
     return () => clearInterval(interval);
-  }, [loading, gameId, isHidden, gameResult]);
+  }, [loading, gameId, startedAt, isHidden, gameResult]);
 
   // =========================
   // SELECT LETTER
@@ -250,6 +258,7 @@ const RandomNumberGenerator = () => {
 
         // Backend returns total points
         setPoints(data.points);
+        setPointsEarned(data.pointsEarned);
 
       }
 
@@ -590,7 +599,7 @@ const RandomNumberGenerator = () => {
               </p>
               <p className="mb-3 text-gray-600 tiny:mb-1 tiny:text-xs">
                 {gameResult === "win" && (
-                  <span className="font-semibold text-indigo-600">+10 Points</span>
+                  <span className="font-semibold text-indigo-600">+{pointsEarned} Points</span>
                 )}
                 {gameResult === "win" && points !== null && " · "}
                 {points !== null && `Total Points: ${points.toLocaleString()}`}
