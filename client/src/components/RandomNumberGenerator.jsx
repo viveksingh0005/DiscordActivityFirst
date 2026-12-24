@@ -19,7 +19,7 @@ const RandomNumberGenerator = () => {
 
   const [targetNumber, setTargetNumber] = useState(null);
 
-  // Index of the picked letter
+  // Index of the selected letter
   const [selected, setSelected] = useState(null);
 
   const [gameResult, setGameResult] = useState(null);
@@ -91,7 +91,7 @@ const RandomNumberGenerator = () => {
 
       setTargetNumber(data.targetNumber);
 
-      // A-I
+      // A-P
       setLetters(
         "ABCDEFGHI".split("")
       );
@@ -155,16 +155,23 @@ const RandomNumberGenerator = () => {
   }, [loading, gameId, isHidden, gameResult]);
 
   // =========================
-  // PICK A LETTER
+  // SELECT LETTER
   // =========================
 
-  // One tap is the answer. The pick is locked straight away, because the server
-  // only counts the first one.
-  const handlePick = (index) => {
-    if (!canPick) return;
+  const handleSelect = (index) => {
 
-    setSelected(index);
-    submitAnswer(index);
+    // Don't allow selection before
+    // numbers disappear
+    if (!isHidden) return;
+
+    // Don't allow selection after result
+    if (gameResult) return;
+
+    // Don't allow selection while checking or after the time is up
+    if (checkingAnswer || timeUp) return;
+
+    // Only one letter can be selected; tapping it again clears it
+    setSelected((prev) => (prev === index ? null : index));
   };
 
 
@@ -172,10 +179,11 @@ const RandomNumberGenerator = () => {
   // CHECK ANSWER
   // =========================
 
-  // selectedIndex is null when the time ran out before a letter was picked
-  const submitAnswer = async (selectedIndex) => {
+  const checkAnswer = async () => {
 
-    if (checkingAnswer) return;
+    if (checkingAnswer || (selected === null && !timeUp)) {
+      return;
+    }
 
     if (!gameId) {
       console.error("Game ID missing");
@@ -214,7 +222,8 @@ const RandomNumberGenerator = () => {
           body: JSON.stringify({
             gameId: gameId,
 
-            selectedIndex,
+            // null when the time ran out with nothing selected
+            selectedIndex: selected,
           }),
         }
       );
@@ -279,14 +288,11 @@ const RandomNumberGenerator = () => {
   };
 
 
-  // Time ran out: a pick that failed to send is sent again
+  // Time ran out: send whatever is selected
   useEffect(() => {
-    if (timeUp && !gameResult) submitAnswer(selected);
+    if (timeUp) checkAnswer();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [timeUp]);
-
-  const canPick =
-    isHidden && !gameResult && !checkingAnswer && !timeUp && selected === null;
 
   const isRoundOpen = Boolean(gameId) && !gameResult && !loading;
 
@@ -439,14 +445,9 @@ const RandomNumberGenerator = () => {
   // MAIN GAME UI
   // =========================
 
-  const correctIndex = numbers.indexOf(targetNumber);
-
-  let instruction = "Remember where each number is!";
-  if (gameResult) {
-    instruction = `${targetNumber} was under ${letters[correctIndex]}`;
-  } else if (isHidden) {
-    instruction = `Tap the letter where ${targetNumber} was`;
-  }
+  const instruction = isHidden
+    ? "Select the letter where this number was"
+    : "Memorize the numbers before they disappear!";
 
   return (
     <div className="screen bg-gradient-to-br from-indigo-100 via-purple-50 to-pink-100 flex items-center justify-center">
@@ -464,12 +465,20 @@ const RandomNumberGenerator = () => {
               Alpha Memory
             </h1>
           </div>
-          <p className="text-sm text-gray-600 sm:text-lg short:text-sm tiny:hidden">
-            {instruction}
-          </p>
+          {!gameResult && (
+            <p className="text-sm text-gray-600 sm:text-lg short:text-sm tiny:hidden">
+              {instruction}
+            </p>
+          )}
         </header>
 
-        <div className={`play-info flex min-h-[clamp(6rem,14dvh,8rem)] flex-col items-center justify-center gap-2 text-center tiny:min-h-0 ${gameResult ? "tiny:hidden" : ""}`}>
+        <div className={`play-info flex flex-col items-center gap-2 text-center ${gameResult ? "tiny:hidden" : ""}`}>
+          {error && !leaveConfirm && (
+            <p className="rounded-xl border border-red-200 bg-red-100 px-4 py-2 text-sm text-red-700">
+              {error}
+            </p>
+          )}
+
           {!isHidden ? (
             <div
               role="timer"
@@ -489,7 +498,7 @@ const RandomNumberGenerator = () => {
           ) : (
             <>
               <div className="flex items-center justify-center gap-3 font-medium text-gray-600 tiny:text-xs">
-                <span>Find this number</span>
+                <span>Target Number</span>
                 {!gameResult && (
                   <span
                     role="timer"
@@ -502,6 +511,19 @@ const RandomNumberGenerator = () => {
               <div className="rounded-2xl bg-gradient-to-r from-purple-600 to-indigo-600 px-10 py-2 text-3xl font-bold text-white shadow-lg md:py-3 md:text-4xl short:py-1.5 short:text-3xl tiny:px-5 tiny:py-0.5 tiny:text-lg">
                 {targetNumber}
               </div>
+              {/* Always takes up its space, so the grid doesn't move while tapping */}
+              <div
+                aria-label="Selected letter"
+                className="flex min-h-7 max-w-full flex-wrap items-center justify-center gap-1 text-sm text-gray-600 tiny:hidden"
+              >
+                {selected === null ? (
+                  "No letter selected"
+                ) : (
+                  <span className="rounded-full bg-indigo-100 px-2 py-0.5 font-semibold text-indigo-700">
+                    {letters[selected]}
+                  </span>
+                )}
+              </div>
             </>
           )}
         </div>
@@ -510,12 +532,7 @@ const RandomNumberGenerator = () => {
           <div className="grid grid-cols-3 gap-3 md:gap-4 short:gap-3">
             {Array.from({ length: 9 }).map((_, index) => {
               const isEven = (Math.floor(index / 3) + (index % 3)) % 2 === 0;
-              const isPicked = selected === index;
-              // After the round, show where the number really was
-              const isAnswer = Boolean(gameResult) && index === correctIndex;
-              const isWrongPick = Boolean(gameResult) && isPicked && !isAnswer;
-              const showNumber =
-                !isHidden || showOriginal || isAnswer || isWrongPick;
+              const isSelected = selected === index;
 
               let color = isEven
                 ? "bg-gradient-to-br from-indigo-500 to-purple-600 text-white"
@@ -527,13 +544,7 @@ const RandomNumberGenerator = () => {
                   : "border border-teal-200 bg-gradient-to-br from-white to-gray-50 text-teal-700";
               }
 
-              if (isAnswer) {
-                color = "scale-105 bg-green-600 text-white ring-4 ring-green-300";
-              } else if (isWrongPick) {
-                color = "bg-red-600 text-white ring-4 ring-red-300";
-              } else if (gameResult && !showOriginal) {
-                color += " opacity-40";
-              } else if (isPicked) {
+              if (isHidden && isSelected) {
                 color =
                   "scale-105 bg-gradient-to-br from-yellow-400 to-orange-400 text-gray-900 ring-4 ring-yellow-300";
               }
@@ -542,34 +553,28 @@ const RandomNumberGenerator = () => {
                 <button
                   type="button"
                   key={index}
-                  disabled={!canPick}
-                  onClick={() => handlePick(index)}
+                  disabled={!isHidden || Boolean(gameResult) || timeUp}
+                  aria-pressed={isSelected}
+                  onClick={() => handleSelect(index)}
                   className={`flex h-(--tile) w-(--tile) items-center justify-center rounded-2xl text-[calc(var(--tile)*0.4)] font-bold shadow-md transition-transform duration-200 enabled:hover:scale-105 enabled:active:scale-95 tiny:rounded-lg ${color}`}
                 >
-                  {showNumber ? numbers[index] : letters[index]}
+                  {isHidden && !showOriginal ? letters[index] : numbers[index]}
                 </button>
               );
             })}
           </div>
         </div>
 
-        {/* Holds the result's place from the start, so the board doesn't jump */}
-        <div className="play-actions flex min-h-30 w-full flex-col items-center justify-center text-center short:min-h-0 tiny:min-h-0">
-          {/* The answer didn't reach the server */}
-          {error && !leaveConfirm && !gameResult && (
-            <>
-              <p className="rounded-xl border border-red-200 bg-red-100 px-4 py-2 text-sm text-red-700">
-                {error}
-              </p>
-              {(selected !== null || timeUp) && !checkingAnswer && (
-                <button
-                  onClick={() => submitAnswer(selected)}
-                  className="mt-2 min-h-11 rounded-xl bg-indigo-600 px-6 font-semibold text-white transition hover:bg-indigo-700 tiny:min-h-8"
-                >
-                  Try Again
-                </button>
-              )}
-            </>
+        {/* Holds the button's place during the memorize phase too */}
+        <div className="play-actions flex min-h-12 w-full flex-col items-center justify-center text-center tiny:min-h-0">
+          {isHidden && !gameResult && (
+            <button
+              onClick={checkAnswer}
+              disabled={(selected === null && !timeUp) || checkingAnswer}
+              className="min-h-12 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 px-8 text-lg font-semibold text-white shadow-lg transition enabled:hover:from-indigo-700 enabled:hover:to-purple-700 enabled:active:scale-95 disabled:cursor-not-allowed disabled:from-gray-400 disabled:to-gray-400 tiny:min-h-8 tiny:px-3 tiny:text-sm"
+            >
+              {checkingAnswer ? "Checking..." : "Check Answer"}
+            </button>
           )}
 
           {gameResult && (
@@ -579,7 +584,7 @@ const RandomNumberGenerator = () => {
               >
                 {gameResult === "win"
                   ? "🎉 You Win!"
-                  : selected === null
+                  : timeUp
                     ? "⏰ Time's up, you lose"
                     : "❌ You Lose"}
               </p>
