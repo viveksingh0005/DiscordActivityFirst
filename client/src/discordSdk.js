@@ -1,4 +1,5 @@
 import { DiscordSDK } from "@discord/embedded-app-sdk";
+import { api } from "./utils/api";
 
 const clientId = import.meta.env.VITE_DISCORD_CLIENT_ID;
 const discordSdk = new DiscordSDK(clientId);
@@ -22,17 +23,7 @@ export const initializeDiscord = async () => {
 
     if (!code) throw new Error("Discord did not return an authorization code");
 
-    const response = await fetch("/.proxy/api/auth/discord", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ code }),
-    });
-
-    const data = await response.json();
-
-    if (!response.ok || !data.token) {
-      throw new Error(data.message || "Login failed. Please reopen the app.");
-    }
+    const data = await api("/auth/discord", { method: "POST", body: { code } });
 
     localStorage.setItem("token", data.token);
     localStorage.setItem("user", JSON.stringify(data.user));

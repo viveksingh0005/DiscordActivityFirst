@@ -21,7 +21,8 @@ const Avatar = ({ discordId, avatar, name, className = "" }) => {
           className="h-full w-full object-cover"
         />
       ) : (
-        (name || "U")[0].toUpperCase()
+        // Spread, because an emoji is longer than one character
+        [...(name || "U")][0].toUpperCase()
       )}
     </div>
   );

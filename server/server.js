@@ -35,7 +35,7 @@ app.use(
       if (isAllowed) {
         callback(null, true);
       } else {
-        callback(new Error("Not allowed by CORS"));
+        callback(Object.assign(new Error("Not allowed by CORS"), { status: 403 }));
       }
     },
     credentials: true,
@@ -51,6 +51,18 @@ app.use("/user", userRoutes);
 app.get("/", (req, res) => {
   res.json({
     message: "Alpha Memory API is running",
+  });
+});
+
+// Without this, Express answers a bad request with an HTML page that shows server paths
+app.use((error, req, res, next) => {
+  if (res.headersSent) return next(error);
+
+  const status = error.status || 500;
+  if (status >= 500) console.error("Request error:", error);
+
+  res.status(status).json({
+    message: status >= 500 ? "Server error" : error.message,
   });
 });
 

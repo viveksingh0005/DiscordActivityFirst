@@ -3,7 +3,7 @@ import User from "../models/User.js";
 
 export const discordLogin = async (req, res) => {
   try {
-    const { code } = req.body;
+    const { code } = req.body || {};
 
     // 1. Check authorization code
     if (!code) {
@@ -58,29 +58,19 @@ export const discordLogin = async (req, res) => {
       });
     }
 
-    // 4. Find user in MongoDB
-    let user = await User.findOne({
-      discordId: discordUser.id,
-    });
-
-    // 5. Create user if they don't exist
-    if (!user) {
-      user = await User.create({
-        discordId: discordUser.id,
+    // 4. Create the user or update their details. One database step, so logging in
+    // on two devices at the same moment can't create the user twice.
+    const user = await User.findOneAndUpdate(
+      { discordId: discordUser.id },
+      {
         username: discordUser.username,
         globalName: discordUser.global_name || "",
         avatar: discordUser.avatar || "",
-      });
-    } else {
-      // Update user information
-      user.username = discordUser.username;
-      user.globalName = discordUser.global_name || "";
-      user.avatar = discordUser.avatar || "";
+      },
+      { upsert: true, returnDocument: "after", setDefaultsOnInsert: true }
+    );
 
-      await user.save();
-    }
-
-    // 6. Create your application JWT
+    // 5. Create your application JWT
     const token = jwt.sign(
       {
         userId: user._id,
@@ -92,7 +82,7 @@ export const discordLogin = async (req, res) => {
       }
     );
 
-    // 7. Send response to React
+    // 6. Send response to React
     res.json({
       message: "Discord login successful",
       token,
