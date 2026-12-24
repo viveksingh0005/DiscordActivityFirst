@@ -19,7 +19,7 @@ export const connectSocket = ({ instanceId, discordUser }) => {
 
   socket.auth = {
     instanceId,
-    discordId: discordUser.id,
+    discordId: discordUser.discordId,
     username: discordUser.username,
     avatar: discordUser.avatar,
   };

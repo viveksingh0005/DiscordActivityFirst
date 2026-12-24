@@ -383,7 +383,7 @@ const RandomNumberGenerator = () => {
   if (loading) {
 
     return (
-      <div className="min-h-screen bg-gradient-to-br from-indigo-100 via-purple-50 to-pink-100 flex items-center justify-center">
+      <div className="screen bg-gradient-to-br from-indigo-100 via-purple-50 to-pink-100 flex items-center justify-center">
 
         <div className="text-center">
 
@@ -413,9 +413,9 @@ const RandomNumberGenerator = () => {
   if (error && !gameId) {
 
     return (
-      <div className="min-h-screen bg-gradient-to-br from-indigo-100 via-purple-50 to-pink-100 flex items-center justify-center p-6">
+      <div className="screen bg-gradient-to-br from-indigo-100 via-purple-50 to-pink-100 flex items-center justify-center">
 
-        <div className="bg-white rounded-2xl shadow-xl p-8 text-center max-w-md">
+        <div className="bg-white rounded-2xl shadow-xl p-6 sm:p-8 text-center w-full max-w-md">
 
           <div className="text-4xl mb-4">
             ❌
@@ -429,6 +429,7 @@ const RandomNumberGenerator = () => {
             {error}
           </p>
 
+          <div className="flex flex-col gap-3 min-[400px]:flex-row min-[400px]:justify-center">
           <button
             onClick={restartGame}
             className="px-6 py-3 bg-indigo-600 text-white rounded-xl font-semibold hover:bg-indigo-700 transition"
@@ -438,10 +439,11 @@ const RandomNumberGenerator = () => {
 
           <button
             onClick={() => navigate("/")}
-            className="ml-3 px-6 py-3 text-gray-600 rounded-xl font-semibold hover:bg-gray-100 transition"
+            className="px-6 py-3 text-gray-600 rounded-xl font-semibold hover:bg-gray-100 transition"
           >
             Back to Home
           </button>
+          </div>
 
         </div>
 
@@ -454,372 +456,181 @@ const RandomNumberGenerator = () => {
   // MAIN GAME UI
   // =========================
 
+  const instruction = isHidden
+    ? "Select letters whose numbers add up to the target"
+    : "Memorize the numbers before they disappear!";
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-indigo-100 via-purple-50 to-pink-100 flex flex-col items-center justify-center p-6">
-
-      {/* =========================
-          HEADER
-      ========================= */}
-
-      <div className="text-center mb-6">
-
-        <h1 className="text-2xl md:text-4xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent mb-2">
-          Alpha Memory
-        </h1>
-
-        <p className="text-gray-600 text-lg">
-
-          {isHidden
-            ? "Select letters whose numbers add up to the target"
-            : "Memorize the numbers before they disappear!"
-          }
-
-        </p>
-        <button
-          onClick={requestLeave}
-          className="px-6 py-2 rounded-xl text-gray-600 hover:bg-white/20 transition"
-        >
-          ← Back to Home
-        </button>
-      </div>
-
-
-      {/* =========================
-          ERROR MESSAGE
-      ========================= */}
-
-      {error && (
-        <div className="mb-4 px-5 py-3 bg-red-100 border border-red-200 text-red-600 rounded-xl">
-          {error}
-        </div>
-      )}
-
-
-      {/* =========================
-          TIMER
-      ========================= */}
-
-      {!isHidden && (
-
-        <div className="mb-12">
-
-          <div
-            className={`
-              relative
-              w-28
-              h-28
-              rounded-full
-              flex
-              items-center
-              justify-center
-              shadow-xl
-              border-4
-              transition-all
-              duration-300
-
-              ${timeLeft <= 3
-                ? "border-red-400 bg-red-50 text-red-600 scale-110"
-                : "border-indigo-400 bg-white text-indigo-600"
-              }
-            `}
-          >
-
-            <span className="text-4xl font-bold tabular-nums">
-              {timeLeft}
-            </span>
-
-            <span className="absolute -bottom-7 text-sm font-medium text-gray-500">
-              seconds
-            </span>
-
-          </div>
-
-        </div>
-
-      )}
-
-
-
-
-      {/* =========================
-          TARGET SUM
-      ========================= */}
-
-      {isHidden && targetSum !== null && (
-
-        <div className="mb-6 text-center">
-
-          <p className="text-gray-600 mb-2 font-medium">
-            Target Sum
-            {!gameResult && (
-              <span
-                className={`ml-3 font-bold tabular-nums ${timeLeft <= 10 ? "text-red-600" : "text-indigo-600"}`}
-              >
-                ⏳ {timeLeft}s
-              </span>
-            )}
-          </p>
-
-          <div className="inline-flex items-center justify-center px-10 py-4 bg-gradient-to-r from-purple-600 to-indigo-600 text-white text-4xl font-bold rounded-2xl shadow-lg">
-
-            {targetSum}
-
-          </div>
-
-        </div>
-
-      )}
-
-
-      {/* =========================
-          SELECTED LETTERS
-      ========================= */}
-
-      {isHidden && selected.length > 0 && (
-
-        <div className="mb-4 text-center">
-
-          <p className="text-sm text-gray-500 mb-1">
-            Selected:
-          </p>
-
-          <div className="flex gap-2 justify-center flex-wrap">
-
-            {selected.map((idx) => (
-
-              <span
-                key={idx}
-                className="px-3 py-1 bg-indigo-100 text-indigo-700 rounded-full font-semibold"
-              >
-                {letters[idx]}
-              </span>
-
-            ))}
-
-          </div>
-
-        </div>
-
-      )}
-
-
-      {/* =========================
-          NUMBER / LETTER GRID
-      ========================= */}
-
-      <div className="bg-white/80 backdrop-blur-sm p-6 rounded-3xl shadow-2xl border border-white/50">
-
-        <div className="grid grid-cols-3 gap-3 md:gap-4">
-
-          {Array.from({
-            length: 9
-          }).map((_, index) => {
-
-            const isEven =
-              (
-                Math.floor(index / 3) +
-                (index % 3)
-              ) % 2 === 0;
-
-            const isSelected =
-              selected.includes(index);
-
-            return (
-
-              <button
-                type="button"
-                key={index}
-                disabled={!isHidden || Boolean(gameResult) || timeUp}
-                aria-pressed={isSelected}
-                onClick={() => handleSelect(index)}
-
-                className={`
-                  w-16
-                  h-16
-                  md:w-20
-                  md:h-20
-                  flex
-                  items-center
-                  justify-center
-                  rounded-2xl
-                  text-2xl
-                  md:text-3xl
-                  font-bold
-                  shadow-md
-                  transition-all
-                  duration-300
-
-                  ${isHidden
-                    ? "cursor-pointer enabled:hover:scale-105 enabled:active:scale-95"
-                    : ""
-                  }
-
-                  ${isHidden
-                    ? isSelected
-                      ? "bg-gradient-to-br from-yellow-400 to-orange-500 text-white ring-4 ring-yellow-300 scale-105"
-
-                      : isEven
-                        ? "bg-gradient-to-br from-emerald-400 to-teal-500 text-white"
-
-                        : "bg-gradient-to-br from-white to-gray-50 text-teal-700 border border-teal-200"
-
-                    : isEven
-                      ? "bg-gradient-to-br from-indigo-500 to-purple-600 text-white"
-
-                      : "bg-gradient-to-br from-white to-gray-50 text-indigo-700 border border-indigo-100"
-                  }
-                `}
-              >
-
-                {isHidden
-                  ? (showOriginal ? numbers[index] : letters[index])
-                  : numbers[index]
-                }
-
-              </button>
-
-            );
-
-          })}
-
-        </div>
-
-      </div>
-
-
-      {/* =========================
-          CHECK BUTTON / RESULT
-      ========================= */}
-
-      {isHidden && (
-
-        <div className="mt-8 flex flex-col items-center gap-4">
-
-          {!gameResult ? (
-
+    <div className="screen bg-gradient-to-br from-indigo-100 via-purple-50 to-pink-100 flex items-center justify-center">
+      <div className="play">
+        <header className="play-head w-full text-center">
+          <div className="grid grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center">
             <button
-              onClick={checkAnswer}
-              disabled={
-                (selected.length === 0 && !timeUp) ||
-                checkingAnswer
-              }
-
-              className={`
-                px-8
-                py-3
-                rounded-xl
-                font-semibold
-                text-white
-                text-lg
-                shadow-lg
-                transition-all
-
-                ${(selected.length === 0 && !timeUp) ||
-                  checkingAnswer
-
-                  ? "bg-gray-300 cursor-not-allowed"
-
-                  : "bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 hover:scale-105"
-                }
-              `}
+              onClick={requestLeave}
+              aria-label="Back to Home"
+              className="flex h-11 w-11 items-center justify-center rounded-xl text-xl text-gray-600 transition hover:bg-white/60"
             >
-
-              {checkingAnswer
-                ? "Checking..."
-                : "Check Answer"
-              }
-
+              ←
             </button>
+            <h1 className="bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-2xl font-bold text-transparent md:text-4xl short:text-2xl tiny:hidden">
+              Alpha Memory
+            </h1>
+          </div>
+          {!gameResult && (
+            <p className="text-sm text-gray-600 sm:text-lg short:text-sm tiny:hidden">
+              {instruction}
+            </p>
+          )}
+        </header>
 
-          ) : (
-
-            <div className="text-center">
-
-              {/* =========================
-                  WIN
-              ========================= */}
-
-              {gameResult === "win" ? (
-
-                <div>
-
-                  <div className="text-3xl font-bold text-green-600 mb-2">
-                    🎉 You Win!
-                  </div>
-
-                  <div className="text-xl font-semibold text-indigo-600 mb-2">
-                    +10 Points
-                  </div>
-
-                  {points !== null && (
-
-                    <div className="text-gray-600 mb-4">
-                      Total Points: {points}
-                    </div>
-
-                  )}
-
-                  <button onClick={() => setShowOriginal((prev) => !prev)}
-                    className="px-6 py-2 bg-white text-indigo-600 border border-indigo-300 rounded-lg font-medium hover:bg-indigo-50 transition mb-3 mr-2"
-                  >
-                    {showOriginal ? "🙈 Hide Numbers" : "👀 See Original Numbers"}
-                  </button>
-
-                </div>
-
-              ) : (
-
-                /* =========================
-                   LOSE
-                ========================= */
-
-                <div>
-
-                  <div className="text-3xl font-bold text-red-600 mb-2">
-                    ❌ You Lose
-                  </div>
-
-                  {points !== null && (
-
-                    <div className="text-gray-600 mb-4">
-                      Total Points: {points}
-                    </div>
-
-
-
-                  )}
-
-                  <button onClick={() => setShowOriginal((prev) => !prev)}
-                    className="px-6 py-2 bg-white text-indigo-600 border border-indigo-300 rounded-lg font-medium hover:bg-indigo-50 transition mb-3 mr-2"
-                  >
-                    {showOriginal ? "🙈 Hide Numbers" : "👀 See Original Numbers"}
-                  </button>
-
-                </div>
-
-              )}
-
-
-              {/* PLAY AGAIN */}
-
-              <button
-                onClick={restartGame}
-                className="px-6 py-2 bg-indigo-600 text-white rounded-lg font-medium hover:bg-indigo-700 transition"
-              >
-                Play Again
-              </button>
-
-            </div>
-
+        <div className="play-info flex flex-col items-center gap-2 text-center">
+          {error && !leaveConfirm && (
+            <p className="rounded-xl border border-red-200 bg-red-100 px-4 py-2 text-sm text-red-700">
+              {error}
+            </p>
           )}
 
+          {!isHidden ? (
+            <div
+              role="timer"
+              className={`flex h-[clamp(4.5rem,14dvh,8rem)] w-[clamp(4.5rem,14dvh,8rem)] flex-col items-center justify-center rounded-full border-4 shadow-xl transition-colors duration-300 tiny:h-14 tiny:w-14 ${
+                timeLeft <= 3
+                  ? "border-red-400 bg-red-50 text-red-600"
+                  : "border-indigo-400 bg-white text-indigo-600"
+              }`}
+            >
+              <span className="text-3xl font-bold leading-none tabular-nums md:text-4xl short:text-3xl tiny:text-xl">
+                {timeLeft}
+              </span>
+              <span className="text-xs font-medium text-gray-500 tiny:hidden">
+                seconds
+              </span>
+            </div>
+          ) : (
+            <>
+              <div className="flex items-center justify-center gap-3 font-medium text-gray-600 tiny:text-xs">
+                <span>Target Sum</span>
+                {!gameResult && (
+                  <span
+                    role="timer"
+                    className={`font-bold tabular-nums ${timeLeft <= 10 ? "text-red-600" : "text-indigo-600"}`}
+                  >
+                    ⏳ {timeLeft}s
+                  </span>
+                )}
+              </div>
+              <div className="rounded-2xl bg-gradient-to-r from-purple-600 to-indigo-600 px-10 py-2 text-3xl font-bold text-white shadow-lg md:py-3 md:text-4xl short:py-1.5 short:text-3xl tiny:px-5 tiny:py-0.5 tiny:text-lg">
+                {targetSum}
+              </div>
+              {/* Always takes up its space, so the grid doesn't move while tapping */}
+              <div
+                aria-label="Selected letters"
+                className="flex min-h-7 max-w-full flex-wrap items-center justify-center gap-1 text-sm text-gray-600 tiny:hidden"
+              >
+                {selected.length === 0
+                  ? "No letters selected"
+                  : selected.map((idx) => (
+                      <span
+                        key={idx}
+                        className="rounded-full bg-indigo-100 px-2 py-0.5 font-semibold text-indigo-700"
+                      >
+                        {letters[idx]}
+                      </span>
+                    ))}
+              </div>
+            </>
+          )}
         </div>
 
-      )}
+        <div className="play-board rounded-3xl border border-white/50 bg-white/80 p-3 shadow-2xl backdrop-blur-sm sm:p-5 short:p-3">
+          <div className="grid grid-cols-3 gap-3 md:gap-4 short:gap-3">
+            {Array.from({ length: 9 }).map((_, index) => {
+              const isEven = (Math.floor(index / 3) + (index % 3)) % 2 === 0;
+              const isSelected = selected.includes(index);
+
+              let color = isEven
+                ? "bg-gradient-to-br from-indigo-500 to-purple-600 text-white"
+                : "border border-indigo-100 bg-gradient-to-br from-white to-gray-50 text-indigo-700";
+
+              if (isHidden) {
+                color = isEven
+                  ? "bg-gradient-to-br from-emerald-600 to-teal-700 text-white"
+                  : "border border-teal-200 bg-gradient-to-br from-white to-gray-50 text-teal-700";
+              }
+
+              if (isHidden && isSelected) {
+                color =
+                  "scale-105 bg-gradient-to-br from-yellow-400 to-orange-400 text-gray-900 ring-4 ring-yellow-300";
+              }
+
+              return (
+                <button
+                  type="button"
+                  key={index}
+                  disabled={!isHidden || Boolean(gameResult) || timeUp}
+                  aria-pressed={isSelected}
+                  onClick={() => handleSelect(index)}
+                  className={`flex h-(--tile) w-(--tile) items-center justify-center rounded-2xl text-[calc(var(--tile)*0.4)] font-bold shadow-md transition-transform duration-200 enabled:hover:scale-105 enabled:active:scale-95 tiny:rounded-lg ${color}`}
+                >
+                  {isHidden && !showOriginal ? letters[index] : numbers[index]}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Holds the button's place during the memorize phase too */}
+        <div className="play-actions flex min-h-12 w-full flex-col items-center justify-center text-center tiny:min-h-0">
+          {isHidden && !gameResult && (
+            <button
+              onClick={checkAnswer}
+              disabled={(selected.length === 0 && !timeUp) || checkingAnswer}
+              className="min-h-12 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 px-8 text-lg font-semibold text-white shadow-lg transition enabled:hover:from-indigo-700 enabled:hover:to-purple-700 enabled:active:scale-95 disabled:cursor-not-allowed disabled:from-gray-400 disabled:to-gray-400 tiny:min-h-8 tiny:px-3 tiny:text-sm"
+            >
+              {checkingAnswer ? "Checking..." : "Check Answer"}
+            </button>
+          )}
+
+          {gameResult && (
+            <>
+              <p
+                className={`text-2xl font-bold md:text-3xl short:text-2xl tiny:text-base ${gameResult === "win" ? "text-green-700" : "text-red-600"}`}
+              >
+                {gameResult === "win"
+                  ? "🎉 You Win!"
+                  : timeUp
+                    ? "⏰ Time's up, you lose"
+                    : "❌ You Lose"}
+              </p>
+              <p className="mb-3 text-gray-600 tiny:mb-1 tiny:text-xs">
+                {gameResult === "win" && (
+                  <span className="font-semibold text-indigo-600">+10 Points</span>
+                )}
+                {gameResult === "win" && points !== null && " · "}
+                {points !== null && `Total Points: ${points.toLocaleString()}`}
+              </p>
+              <div className="flex w-full max-w-sm justify-center gap-2 tiny:text-xs">
+                <button
+                  onClick={() => setShowOriginal((prev) => !prev)}
+                  className="min-h-11 flex-1 rounded-lg border border-indigo-300 bg-white px-2 font-medium text-indigo-600 transition hover:bg-indigo-50 tiny:min-h-8"
+                >
+                  {showOriginal ? "🙈 Hide Numbers" : "👀 See Numbers"}
+                </button>
+                <button
+                  onClick={restartGame}
+                  className="min-h-11 flex-1 rounded-lg bg-indigo-600 px-2 font-medium text-white transition hover:bg-indigo-700 tiny:min-h-8"
+                >
+                  Play Again
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+      </div>
 
       {leaveConfirm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="w-full max-w-md rounded-2xl bg-white p-6 text-center shadow-2xl">
+        <div className="fixed inset-0 z-50 flex overflow-y-auto bg-black/40 p-4">
+          <div role="dialog" aria-modal="true" aria-label="Leave this game?" className="m-auto w-full max-w-md rounded-2xl bg-white p-6 text-center shadow-2xl">
             <h2 className="mb-2 text-xl font-bold text-gray-800">
               Leave this game?
             </h2>
@@ -833,7 +644,7 @@ const RandomNumberGenerator = () => {
                 type="button"
                 onClick={() => setLeaveConfirm(false)}
                 disabled={leaving}
-                className="rounded-xl border border-gray-200 px-5 py-2.5 font-semibold text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60"
+                className="rounded-xl border border-gray-200 px-5 min-h-11 font-semibold text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 Stay and play
               </button>
@@ -841,7 +652,7 @@ const RandomNumberGenerator = () => {
                 type="button"
                 onClick={confirmLeaveAsLoss}
                 disabled={leaving}
-                className="rounded-xl bg-red-600 px-5 py-2.5 font-semibold text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+                className="rounded-xl bg-red-600 px-5 min-h-11 font-semibold text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {leaving ? "Leaving..." : "Leave as loss"}
               </button>

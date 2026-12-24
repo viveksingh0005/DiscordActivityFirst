@@ -34,9 +34,10 @@ function App() {
 
   if (authError) {
     return (
-      <div style={{ textAlign: "center", padding: "40px" }}>
-        <h2>Unable to connect</h2>
-        <p>{authError}</p>
+      <div className="screen dotted flex flex-col items-center justify-center gap-2 text-center">
+        <h1 className="font-display text-2xl font-bold text-paper">Unable to connect</h1>
+        <p className="max-w-md text-haze">{authError}</p>
+        <p className="max-w-md text-sm text-haze">Close the activity and open it again.</p>
       </div>
     );
   }
@@ -44,13 +45,7 @@ function App() {
   if (!authReady) {
     return (
       <div
-        className="min-h-[100dvh] w-full flex items-center justify-center"
-        style={{
-          backgroundColor: "#120E27",
-          backgroundImage:
-            "radial-gradient(rgba(255,255,255,0.05) 1px, transparent 1px)",
-          backgroundSize: "22px 22px",
-        }}
+        className="screen dotted flex items-center justify-center"
       >
         <div className="flex flex-col items-center">
           <div className="grid grid-cols-2 gap-2 mb-5" aria-hidden="true">
@@ -71,7 +66,7 @@ function App() {
           <p
             style={{
               color: "#A79BD1",
-              fontFamily: "'JetBrains Mono', monospace",
+              fontFamily: "var(--font-mono)",
               fontSize: "0.8rem",
               letterSpacing: "0.02em",
             }}

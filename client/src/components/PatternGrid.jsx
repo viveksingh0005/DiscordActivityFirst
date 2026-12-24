@@ -5,12 +5,12 @@ const PatternGrid = ({ phase, highlightedIndexes, selectedIndexes, onSelect, dis
   const getBoxClass = (index) => {
     const base =
       "aspect-square rounded-xl border-2 transition-all duration-200 ease-out " +
-      "focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-900 " +
+      "focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 focus-visible:ring-offset-ink " +
       "disabled:cursor-not-allowed";
 
     // Default idle look
     let state =
-      "bg-zinc-800/80 border-zinc-700 shadow-inner hover:border-zinc-500 hover:bg-zinc-700/80 active:scale-95";
+      "bg-raised border-[#4A3F7A] enabled:hover:border-haze enabled:hover:bg-line enabled:active:scale-95";
 
     if (phase === "showing" && highlightedIndexes.includes(index)) {
       state =
@@ -40,13 +40,8 @@ const PatternGrid = ({ phase, highlightedIndexes, selectedIndexes, onSelect, dis
           "bg-rose-500 border-rose-300 shadow-lg shadow-rose-500/40 scale-105 ring-2 ring-rose-300/40";
       } else {
         // Neutral leftover boxes
-        state = "bg-zinc-800/60 border-zinc-700/80 opacity-60";
+        state = "bg-raised border-line opacity-60";
       }
-    }
-
-    // Soften hover when not interactive
-    if (disabled || phase !== "guessing") {
-      state += " hover:scale-100 hover:border-zinc-700 hover:bg-zinc-800/80";
     }
 
     return `${base} ${state}`;
@@ -58,7 +53,7 @@ const PatternGrid = ({ phase, highlightedIndexes, selectedIndexes, onSelect, dis
   };
 
   return (
-    <div className="mx-auto grid w-full max-w-xs grid-cols-4 gap-2.5 sm:max-w-sm sm:gap-3">
+    <div className="grid w-full grid-cols-4 gap-[clamp(0.375rem,1.8vmin,0.75rem)]">
       {boxes.map((index) => (
         <button
           key={index}
@@ -66,6 +61,7 @@ const PatternGrid = ({ phase, highlightedIndexes, selectedIndexes, onSelect, dis
           onClick={() => handleClick(index)}
           disabled={disabled || phase !== "guessing"}
           aria-label={`Box ${index + 1}`}
+          aria-pressed={selectedIndexes.includes(index)}
         />
       ))}
     </div>

@@ -23,7 +23,14 @@ const CountdownTimer = ({ endsAt, onExpire }) => {
   }, [endsAt, onExpire]);
 
   return (
-    <div className="countdown-timer" aria-live="polite">
+    <div
+      role="timer"
+      className={`rounded-full border px-5 py-1 font-mono text-2xl font-bold tabular-nums tiny:text-base ${
+        secondsLeft <= 3
+          ? "border-rose-400 bg-rose-500/20 text-rose-200"
+          : "border-line bg-raised text-paper"
+      }`}
+    >
       {secondsLeft}s
     </div>
   );

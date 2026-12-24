@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import Avatar from "./Avatar";
 import { shareScoreToDiscord } from "../utils/shareScore";
 
 const Profile = () => {
@@ -68,7 +69,7 @@ const Profile = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-indigo-950 via-purple-900 to-fuchsia-900 flex items-center justify-center">
+      <div className="screen bg-gradient-to-br from-indigo-950 via-purple-900 to-fuchsia-900 flex items-center justify-center">
         <p className="text-white/80 text-lg animate-pulse">Loading profile...</p>
       </div>
     );
@@ -76,11 +77,11 @@ const Profile = () => {
 
   if (error) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-indigo-950 via-purple-900 to-fuchsia-900 flex flex-col items-center justify-center gap-4 p-6">
+      <div className="screen bg-gradient-to-br from-indigo-950 via-purple-900 to-fuchsia-900 flex flex-col items-center justify-center gap-4">
         <p className="text-white text-lg text-center">{error}</p>
         <button
           onClick={() => navigate("/")}
-          className="px-6 py-2 bg-white/10 border border-white/20 rounded-xl text-white hover:bg-white/20 transition"
+          className="px-6 min-h-11 bg-white/10 border border-white/20 rounded-xl text-white hover:bg-white/20 transition"
         >
           ← Back to Home
         </button>
@@ -89,58 +90,58 @@ const Profile = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-indigo-950 via-purple-900 to-fuchsia-900 flex items-center justify-center p-4 relative overflow-hidden">
+    <div className="screen bg-gradient-to-br from-indigo-950 via-purple-900 to-fuchsia-900 flex items-center justify-center relative overflow-hidden">
       <div className="absolute top-0 left-0 w-72 h-72 bg-purple-500/20 rounded-full blur-3xl -translate-x-1/2 -translate-y-1/2"></div>
       <div className="absolute bottom-0 right-0 w-96 h-96 bg-indigo-500/20 rounded-full blur-3xl translate-x-1/3 translate-y-1/3"></div>
 
-      <div className="relative z-10 w-full max-w-md">
-        <div className="backdrop-blur-xl bg-white/10 border border-white/20 rounded-3xl shadow-2xl p-4 md:p-10">
+      <div className="relative z-10 w-full max-w-md short:max-w-3xl">
+        <div className="backdrop-blur-xl bg-white/10 border border-white/20 rounded-3xl shadow-2xl p-4 sm:p-6">
           <button
             onClick={() => navigate("/")}
-            className="text-purple-200/70 hover:text-white transition mb-3 text-sm flex items-center gap-1"
+            className="text-purple-200 hover:text-white transition -ml-2 px-2 min-h-11 text-sm flex items-center gap-1"
           >
             ← Back
           </button>
 
-          <div className="flex flex-col items-center mb-8">
-            <div className="w-20 h-20 rounded-full bg-gradient-to-br from-indigo-400 to-purple-500 flex items-center justify-center text-white font-bold text-2xl shadow-lg overflow-hidden mb-4 ring-2 ring-white/20">
-              {profile.avatar ? (
-                <img
-                  src={`https://cdn.discordapp.com/avatars/${profile.discordId}/${profile.avatar}.png`}
-                  alt="avatar"
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                (profile.globalName || profile.username || "U")[0].toUpperCase()
-              )}
-            </div>
-            <p className="text-white font-bold text-xl">
+          <div className="short:grid short:grid-cols-2 short:items-center short:gap-6">
+          <div>
+          <div className="flex flex-col items-center text-center mb-6 short:mb-3">
+            <Avatar
+                discordId={profile.discordId}
+                avatar={profile.avatar}
+                name={profile.globalName || profile.username}
+                className="h-20 w-20 text-2xl shadow-lg mb-4 ring-2 ring-white/20 short:h-14 short:w-14 short:mb-2"
+              />
+            <p className="max-w-full break-words text-white font-bold text-xl">
               {profile.globalName || profile.username}
             </p>
-            <p className="text-purple-200/60 text-sm">@{profile.username}</p>
+            <p className="max-w-full break-words text-purple-200 text-sm">@{profile.username}</p>
           </div>
 
-          <div className="bg-gradient-to-r from-indigo-500/30 to-purple-500/30 border border-white/20 rounded-2xl p-6 text-center mb-6">
-            <p className="text-purple-200/70 text-sm uppercase tracking-wide mb-1">
+          <div className="bg-gradient-to-r from-indigo-500/30 to-purple-500/30 border border-white/20 rounded-2xl p-5 text-center mb-4 short:mb-0 short:p-3">
+            <p className="text-purple-200 text-sm uppercase tracking-wide mb-1">
               Total Score
             </p>
-            <p className="text-5xl font-extrabold text-white">{profile.totalScore}</p>
+            <p className="text-4xl sm:text-5xl short:text-4xl font-extrabold text-white">{profile.totalScore.toLocaleString()}</p>
           </div>
 
+          </div>
+
+          <div>
           <div className="grid grid-cols-2 gap-3 mb-4">
             <div className="bg-white/10 rounded-2xl p-4 text-center border border-white/10">
               <p className="text-2xl font-bold text-white">{profile.gamesPlayed}</p>
-              <p className="text-purple-200/70 text-xs mt-1">Games Played</p>
+              <p className="text-purple-200 text-xs mt-1">Games Played</p>
             </div>
             <div className="bg-white/10 rounded-2xl p-4 text-center border border-white/10">
               <p className="text-2xl font-bold text-white">{profile.gamesWon}</p>
-              <p className="text-purple-200/70 text-xs mt-1">Games Won</p>
+              <p className="text-purple-200 text-xs mt-1">Games Won</p>
             </div>
           </div>
 
           <div className="bg-white/10 rounded-2xl p-4 border border-white/10 mb-4">
             <div className="flex justify-between text-sm mb-2">
-              <span className="text-purple-200/70">Win Rate</span>
+              <span className="text-purple-200">Win Rate</span>
               <span className="text-white font-semibold">{winRate}%</span>
             </div>
             <div className="w-full h-2 bg-white/10 rounded-full overflow-hidden">
@@ -162,6 +163,8 @@ const Profile = () => {
           {shareError && (
             <p className="text-red-300 text-sm text-center mt-2">{shareError}</p>
           )}
+          </div>
+          </div>
         </div>
       </div>
     </div>

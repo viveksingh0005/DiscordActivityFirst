@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import Avatar from "./Avatar";
 
 const Home = () => {
     const [user, setUser] = useState(null);
@@ -14,25 +15,18 @@ const Home = () => {
 
     return (
         <div
-            className="min-h-[100dvh] w-full flex items-center justify-center overflow-y-auto"
-            style={{
-                backgroundColor: "#120E27",
-                backgroundImage:
-                    "radial-gradient(rgba(255,255,255,0.05) 1px, transparent 1px)",
-                backgroundSize: "22px 22px",
-            }}
+            className="screen dotted flex items-center justify-center"
         >
             <div
                 className="w-full flex flex-col items-center justify-center"
-                style={{ padding: "clamp(1rem, 5vw, 2.5rem)" }}
             >
                 <div
-                    className="w-full flex flex-col items-center rounded-2xl"
+                    className="home-card w-full rounded-2xl"
                     style={{
-                        maxWidth: "380px",
+                        containerType: "inline-size",
                         backgroundColor: "#1C1638",
                         border: "1px solid #322A57",
-                        padding: "clamp(1.25rem, 6vw, 2.25rem)",
+                        padding: "clamp(1rem, 5vmin, 2.25rem)",
                     }}
                 >
                     {/* Brand mark — reuses the same tile colors as the app icon */}
@@ -54,7 +48,7 @@ const Home = () => {
                                     backgroundColor: t.bg,
                                     width: "clamp(24px, 11cqi, 36px)",
                                     height: "clamp(24px, 11cqi, 36px)",
-                                    fontFamily: "'JetBrains Mono', monospace",
+                                    fontFamily: "var(--font-mono)",
                                     fontSize: "clamp(0.6rem, 4cqi, 0.8rem)",
                                 }}
                             >
@@ -65,10 +59,10 @@ const Home = () => {
 
                     {/* Wordmark */}
                     <h1
-                        className="text-center font-bold leading-none"
+                        className="text-center font-bold leading-none mb-5 tiny:mb-2"
                         style={{
                             color: "#F4F2FF",
-                            fontFamily: "'Space Grotesk', sans-serif",
+                            fontFamily: "var(--font-display)",
                             fontSize: "clamp(1.1rem, 11cqi, 2.35rem)",
                             letterSpacing: "-0.01em",
                         }}
@@ -79,26 +73,13 @@ const Home = () => {
 
                     {/* User row — inline, no boxed card */}
                     {user && (
-                        <div className="flex items-center gap-3 mb-7 w-full justify-center">
-                            <div
-                                className="rounded-full flex items-center justify-center font-bold text-white shrink-0 overflow-hidden"
-                                style={{
-                                    width: "clamp(36px, 10vw, 46px)",
-                                    height: "clamp(36px, 10vw, 46px)",
-                                    backgroundColor: "#6366F1",
-                                    border: "2px solid #322A57",
-                                }}
-                            >
-                                {user.avatar ? (
-                                    <img
-                                        src={`https://cdn.discordapp.com/avatars/${user.discordId}/${user.avatar}.png`}
-                                        alt=""
-                                        className="w-full h-full object-cover"
-                                    />
-                                ) : (
-                                    (user.globalName || user.username || "U")[0].toUpperCase()
-                                )}
-                            </div>
+                        <div className="flex items-center gap-3 mb-6 w-full justify-center tiny:mb-0">
+                            <Avatar
+                                discordId={user.discordId}
+                                avatar={user.avatar}
+                                name={user.globalName || user.username}
+                                className="h-11 w-11 border-2 border-line"
+                            />
                             <p
                                 className="font-semibold truncate"
                                 style={{
@@ -113,7 +94,7 @@ const Home = () => {
                     )}
 
                     {/* Actions — tactile pressed-tile buttons */}
-                    <div className="flex flex-col gap-3 w-full">
+                    <div className="home-actions flex flex-col gap-3 w-full">
                         <button
                             onClick={() => navigate("/game")}
                             className="w-full rounded-lg font-semibold text-white transition-transform motion-safe:active:translate-x-[3px] motion-safe:active:translate-y-[3px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
@@ -124,7 +105,7 @@ const Home = () => {
                                 boxShadow: "4px 4px 0 0 rgba(8,5,20,0.55)",
                             }}
                         >
-                            Play now
+                            Single Player
                         </button>
                         <button  onClick={() => navigate("/lobby")}
                             className="w-full rounded-lg font-semibold transition-transform motion-safe:active:translate-x-[3px] motion-safe:active:translate-y-[3px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
@@ -136,7 +117,7 @@ const Home = () => {
                                 fontSize: "clamp(0.95rem, 3.5vw, 1.05rem)",
                                 boxShadow: "4px 4px 0 0 rgba(8,5,20,0.4)",
                             }}  >
-                            Lobby
+                            Multiplayer Lobby
                         </button>
 
                         <button
@@ -172,10 +153,10 @@ const Home = () => {
 
                     {/* Footer */}
                     <div
-                        className="w-full mt-7 pt-4 text-center"
+                        className="w-full mt-6 pt-4 text-center short:mt-0 tiny:hidden"
                         style={{ borderTop: "1px solid #241D45" }}
                     >
-                        <p style={{ color: "#524783", fontSize: "0.7rem" }}>
+                        <p style={{ color: "#8F84BF", fontSize: "0.7rem" }}>
                             © 2026 Alpha Memory
                         </p>
                     </div>
