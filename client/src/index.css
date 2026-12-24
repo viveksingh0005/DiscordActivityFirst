@@ -66,12 +66,17 @@
     max-width: clamp(380px, 26vw, 480px);
   }
 
+  /* Make room for the live card on lower screens */
+  @media (max-height: 780px) and (min-height: 281px) {
+    .home-card:has(.home-live) .home-brand { display: none !important; }
+  }
+
   /* Both games: one column normally, board on the right when height is short */
   .play {
     /* Space a square board can use when it fills the height */
     --board-room: calc(100dvh - 2 * var(--edge) - var(--sait) - var(--saib));
     --tile: clamp(3rem, min(22vw, 11dvh), 7rem);
-    --pattern-size: min(100%, 50dvh, 32rem);
+    --pattern-size: min(100%, 44dvh, 32rem);
     display: grid;
     width: 100%;
     max-width: 40rem;

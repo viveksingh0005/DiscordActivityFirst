@@ -1,115 +1,71 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { socket, connectSocket, disconnectSocket } from "../socket/socket";
 
 const RoomContext = createContext(null);
 
-const NEW_GAME = {
-  phase: "waiting", // "waiting" | "showing" | "guessing" | "result" | "ended"
-  roundNumber: 0,
-  pattern: [],
-  phaseEndsAt: null,
-  scores: [],
-  leaderboard: [],
-};
+// What the others see on their Home page
+const screenFor = (path) =>
+  path === "/" ? "home" : path === "/game" ? "solo" : "other";
 
-export const RoomProvider = ({ children, instanceId, discordUser }) => {
-  const [room, setRoom] = useState(null);
-  const [players, setPlayers] = useState([]);
-  const [spectators, setSpectators] = useState([]);
-  const [isHost, setIsHost] = useState(false);
-  const [session, setSession] = useState(null);
-  // Kept here rather than in PatternGame: the first round starts before that
-  // screen is open, and players can leave the screen and come back
-  const [game, setGame] = useState(NEW_GAME);
+export const RoomProvider = ({ children, instanceId }) => {
+  const { pathname } = useLocation();
+  // The latest state from the server, or null while there is no connection
+  const [state, setState] = useState(null);
+  const [error, setError] = useState("");
 
   useEffect(() => {
-    if (!instanceId || !discordUser) {
-      console.log("[RoomProvider] waiting for Discord data:", { instanceId, discordUser });
-      return;
-    }
+    if (!instanceId) return;
 
-    console.log("[RoomProvider] connecting with:", { instanceId, discordUser });
-    connectSocket({ instanceId, discordUser });
-
-    const onConnect = () => console.log("[socket] connected:", socket.id);
-    const onConnectError = (err) => console.log("[socket] connect_error:", err.message);
-    const onRoomUpdate = (data) => {
-      console.log("[socket] roomUpdate received:", data);
-      setRoom(data.room);
-      setPlayers(data.players);
-      setSpectators(data.spectators);
-      const me = data.players.find((p) => p.discordId === socket.auth?.discordId);
-      setIsHost(!!me?.isHost);
+    const onState = (next) => {
+      setError("");
+      // The server sends the time left, not a clock time, so a wrong clock on
+      // the player's device doesn't matter
+      setState({ ...next, endsAt: Date.now() + next.msLeft });
     };
-    const onSessionUpdate = (data) => {
-      console.log("[socket] sessionUpdate received:", data);
-      setSession(data);
-    };
-    const onSessionStarting = () => setGame(NEW_GAME);
-    const onShowPattern = (data) =>
-      setGame({
-        ...NEW_GAME,
-        phase: "showing",
-        roundNumber: data.roundNumber,
-        pattern: data.pattern,
-        phaseEndsAt: data.phaseEndsAt,
-      });
-    const onHidePattern = (data) =>
-      setGame((prev) =>
-        // Someone who joined mid-round has no round to guess yet
-        prev.phase === "showing"
-          ? { ...prev, phase: "guessing", phaseEndsAt: data.phaseEndsAt }
-          : prev
+    const onDisconnect = () => setState(null);
+    const onConnectError = (err) => {
+      console.error("Multiplayer connection error:", err.message);
+      setError(
+        err.message === "Login expired"
+          ? "Your login has expired. Close the activity and open it again."
+          : "Can't reach the game server. Trying again..."
       );
-    const onRoundResult = (data) =>
-      setGame({
-        ...NEW_GAME,
-        phase: "result",
-        roundNumber: data.roundNumber,
-        pattern: data.correctPattern,
-        scores: data.scores,
-      });
-    const onSessionEnded = (data) =>
-      setGame({ ...NEW_GAME, phase: "ended", leaderboard: data.leaderboard });
-    const onDisconnect = (reason) => console.warn("[socket] disconnected:", reason);
+    };
 
-    socket.on("connect", onConnect);
-    socket.on("connect_error", onConnectError);
-    socket.on("roomUpdate", onRoomUpdate);
-    socket.on("sessionUpdate", onSessionUpdate);
-    socket.on("sessionStarting", onSessionStarting);
-    socket.on("showPattern", onShowPattern);
-    socket.on("hidePattern", onHidePattern);
-    socket.on("roundResult", onRoundResult);
-    socket.on("sessionEnded", onSessionEnded);
+    socket.on("state", onState);
     socket.on("disconnect", onDisconnect);
+    socket.on("connect_error", onConnectError);
+    connectSocket(instanceId);
 
     return () => {
-      socket.off("connect", onConnect);
-      socket.off("connect_error", onConnectError);
-      socket.off("roomUpdate", onRoomUpdate);
-      socket.off("sessionUpdate", onSessionUpdate);
-      socket.off("sessionStarting", onSessionStarting);
-      socket.off("showPattern", onShowPattern);
-      socket.off("hidePattern", onHidePattern);
-      socket.off("roundResult", onRoundResult);
-      socket.off("sessionEnded", onSessionEnded);
+      socket.off("state", onState);
       socket.off("disconnect", onDisconnect);
+      socket.off("connect_error", onConnectError);
       disconnectSocket();
     };
-  }, [instanceId, discordUser]);
+  }, [instanceId]);
 
-  const value = {
-    room,
-    players,
-    spectators,
-    isHost,
-    session,
-    game,
-    myId: discordUser?.discordId,
-  };
+  const connected = state !== null;
 
-  return <RoomContext.Provider value={value}>{children}</RoomContext.Provider>;
+  useEffect(() => {
+    if (connected) socket.emit("screen", { screen: screenFor(pathname) });
+  }, [connected, pathname]);
+
+  // Resolves with the server's answer, or an error when none comes
+  const ask = useCallback(async (event, data = {}) => {
+    try {
+      return await socket.timeout(5000).emitWithAck(event, data);
+    } catch {
+      return { error: "No answer from the game server" };
+    }
+  }, []);
+
+  return (
+    <RoomContext.Provider value={{ state, connected, error, ask }}>
+      {children}
+    </RoomContext.Provider>
+  );
 };
 
 export const useRoom = () => useContext(RoomContext);

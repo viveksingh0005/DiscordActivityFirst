@@ -1,12 +1,11 @@
-import { Routes, Route, useNavigate } from "react-router-dom";
+import { Routes, Route } from "react-router-dom";
 import RandomNumberGenerator from "./components/RandomNumberGenerator";
 import Home from "./components/Home";
 import { useEffect, useState, useRef } from "react";
 import { initializeDiscord } from "./discordSdk";
 import Profile from "./components/Profile";
 import Leaderboard from "./components/Leaderboard";
-import Lobby from "./components/Lobby";
-import PatternGame from "./components/PatternGame";
+import Multiplayer from "./components/Multiplayer";
 import { RoomProvider } from "./context/RoomContext";
 
 console.error("🔥🔥🔥 APP.JSX LOADED - BUILD CHECK 🔥🔥🔥");
@@ -14,7 +13,7 @@ console.error("🔥🔥🔥 APP.JSX LOADED - BUILD CHECK 🔥🔥🔥");
 function App() {
   const [authReady, setAuthReady] = useState(false);
   const [authError, setAuthError] = useState(null);
-  const [discordData, setDiscordData] = useState({ instanceId: null, discordUser: null });
+  const [discordData, setDiscordData] = useState({ instanceId: null });
   const hasInitialized = useRef(false); // 👈 naya — duplicate call rokne ke liye
 
   useEffect(() => {
@@ -22,8 +21,8 @@ function App() {
     hasInitialized.current = true;
 
     initializeDiscord()
-      .then(({ instanceId, discordUser }) => { // 👈 badla — ab data capture kar rahe hain
-        setDiscordData({ instanceId, discordUser });
+      .then(({ instanceId }) => {
+        setDiscordData({ instanceId });
         setAuthReady(true);
       })
       .catch((err) => {
@@ -79,14 +78,13 @@ function App() {
   }
 
   return (
-    <RoomProvider instanceId={discordData.instanceId} discordUser={discordData.discordUser}> {/* 👈 badla */}
+    <RoomProvider instanceId={discordData.instanceId}>
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/game" element={<RandomNumberGenerator />} />
         <Route path="/profile" element={<Profile />} />
         <Route path="/leaderboard" element={<Leaderboard />} />
-        <Route path="/lobby" element={<Lobby />} />
-        <Route path="/gamemultiplayer" element={<PatternGame/>} />
+        <Route path="/multiplayer" element={<Multiplayer />} />
       </Routes>
     </RoomProvider>
   );

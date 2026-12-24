@@ -1,10 +1,19 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Avatar from "./Avatar";
+import LiveNow from "./LiveNow";
+import { useRoom } from "../context/RoomContext";
 
 const Home = () => {
     const [user, setUser] = useState(null);
     const navigate = useNavigate();
+    const { state } = useRoom();
+
+    // Reopened the app in the middle of a multiplayer game: go straight back
+    const stillPlaying = state?.me.status === "playing";
+    useEffect(() => {
+        if (stillPlaying) navigate("/multiplayer");
+    }, [stillPlaying, navigate]);
 
     useEffect(() => {
         const storedUser = localStorage.getItem("user");
@@ -31,7 +40,7 @@ const Home = () => {
                 >
                     {/* Brand mark — reuses the same tile colors as the app icon */}
                     <div
-                        className="grid grid-cols-2 mb-4"
+                        className="home-brand grid grid-cols-2 mb-4"
                         style={{ gap: "clamp(6px, 3cqi, 10px)" }}
                         aria-hidden="true"
                     >
@@ -93,8 +102,11 @@ const Home = () => {
                         </div>
                     )}
 
+                    <div className="home-actions w-full">
+                    <LiveNow />
+
                     {/* Actions — tactile pressed-tile buttons */}
-                    <div className="home-actions flex flex-col gap-3 w-full">
+                    <div className="grid w-full grid-cols-2 gap-3 tiny:grid-cols-1">
                         <button
                             onClick={() => navigate("/game")}
                             className="w-full rounded-lg font-semibold text-white transition-transform motion-safe:active:translate-x-[3px] motion-safe:active:translate-y-[3px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
@@ -107,7 +119,7 @@ const Home = () => {
                         >
                             Single Player
                         </button>
-                        <button  onClick={() => navigate("/lobby")}
+                        <button  onClick={() => navigate("/multiplayer")}
                             className="w-full rounded-lg font-semibold transition-transform motion-safe:active:translate-x-[3px] motion-safe:active:translate-y-[3px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
                             style={{
                                 backgroundColor: "#241D45",
@@ -117,7 +129,7 @@ const Home = () => {
                                 fontSize: "clamp(0.95rem, 3.5vw, 1.05rem)",
                                 boxShadow: "4px 4px 0 0 rgba(8,5,20,0.4)",
                             }}  >
-                            Multiplayer Lobby
+                            Multiplayer
                         </button>
 
                         <button
@@ -151,9 +163,11 @@ const Home = () => {
                         </button>
                     </div>
 
+                    </div>
+
                     {/* Footer */}
                     <div
-                        className="w-full mt-6 pt-4 text-center short:mt-0 tiny:hidden"
+                        className="w-full mt-6 pt-4 text-center short:mt-0 tiny:hidden [@media(max-height:780px)]:hidden"
                         style={{ borderTop: "1px solid #241D45" }}
                     >
                         <p style={{ color: "#8F84BF", fontSize: "0.7rem" }}>
